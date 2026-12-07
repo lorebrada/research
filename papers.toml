@@ -1,0 +1,57 @@
+# The papers in this repository, newest first. README.md, papers.bib and the
+# site are generated from this file: run `python tools/build.py` after editing.
+#
+#   id        file stem of the PDF in papers/ and of the figure in assets/
+#   date      ISO date, used for sorting; date_text is what readers see
+#   summary   a short plain-language account, shown in the README and on the site
+#   abstract  the abstract of the paper, shown on the site
+#   code      optional folder with the code that comes with the paper
+
+[[paper]]
+id = "llm-stability-region"
+title = "The Exact Stability Region of LLM Inference under a Token Budget and a Batch-Size Limit"
+authors = ["Lorenzo Bradanini", "Lorenzo Tettamanti"]
+date = "2026-12-04"
+date_text = "4 December 2026"
+pages = 21
+bibkey = "bradanini2026stability"
+figure_alt = "The ratio of the exact capacity to the capacity allowed by the convex hull, as a function of the prompt length, for 4 and 16 output tokens; it reaches 1 only at multiples of 121 tokens."
+summary = """
+Dai, Deng, Li and Peng showed that when a server limits both the tokens and the number of requests in a batch, the rates of prefill and decode tokens it can sustain must lie in a convex hull, and asked whether every point of the hull can actually be reached. The answer is no, because stability depends on the whole distribution of prompt lengths and not only on token rates. For every workload the exact limit is λ < 1/T⋆, where T⋆ is the value of a linear program over batch compositions and ways of cutting prompts into chunks. No scheduler beats it, not even one that knows the future, and a gated pipelined scheduler reaches every rate below it. The hull can overstate capacity by a factor close to 2, and on its decode-heavy edge it is reached only when every prompt length is a multiple of b₀ − k + 1.
+"""
+abstract = """
+Dai, Deng, Li and Peng showed that work-conserving schedulers maximize the throughput of an LLM inference server whose batches are limited only by a token budget. When the number of requests per batch is also limited, they proved that the arrival rates of prefill and decode tokens must lie in the convex hull of the origin and four points, and they left open whether every point of that hull can be sustained, asking for an adaptive algorithm that does so or a proof that none exists. We settle the question. The hull is not achievable in general, and no region in the plane of prefill and decode token rates can describe stability, because stability depends on the whole distribution of prompt lengths and not only on its mean. For every workload we determine the stability region exactly: an arrival rate λ can be sustained if and only if λ < 1/T⋆, where T⋆ is the value of an explicit linear program over batch compositions and prompt-chunking patterns. Above 1/T⋆ the converse holds for every scheduler, including clairvoyant and non-causal ones, by a pathwise argument on the dual prices of the program; at 1/T⋆ itself a second-moment version of the argument rules out every scheduler that acts on the past. For achievability we give a gated pipelined scheduler that stabilizes every λ < 1/T⋆ without knowing λ or the workload, and a randomized variant that uses only prompt lengths. The hull is the closure of the union of these exact regions over all workloads. Under their batch-time model the hull can overstate the capacity of a single workload by a factor arbitrarily close to 2, for one-token prompts and outputs, and for general batch times by any factor; on its decode-heavy facet it is attained if and only if every prompt length is a multiple of b₀ − k_max + 1; the vertex-C experiment of Dai et al. sits exactly at the capacity of its workload because its 290-token prompts are 10 × 29. The linear program is solved by column generation with exact pricing, and every reported value comes with a dual certificate checked over all batch compositions.
+"""
+
+[[paper]]
+id = "kv-cache-lower-bounds"
+title = "Lower Bounds for Non-Clairvoyant KV-Cache Scheduling"
+authors = ["Lorenzo Bradanini", "Lorenzo Tettamanti"]
+date = "2026-11-14"
+date_text = "November 2026"
+pages = 31
+bibkey = "bradanini2026lowerbounds"
+code = "code/kv-cache-lower-bounds"
+figure_alt = "Proved bounds on the competitive ratio of the best deterministic non-clairvoyant scheduler, by memory regime, on a log scale from 1 to 1,000."
+summary = """
+A scheduler that doesn't know how long each response will be has to decide which requests to keep in GPU memory anyway. Feng, Yang and Zhang gave the first such scheduler with a constant competitive ratio, at most 61.92, and noted that no non-trivial lower bound was known. This paper proves that no deterministic scheduler is better than 3-competitive and no randomized one better than 2-competitive when prompts are long compared with responses, and that a simple doubling strategy is 7-competitive when memory holds one request. Every statement is checked by twelve exact tests over 655,195 cases, and the code is in this repository.
+"""
+abstract = """
+In batched LLM inference a request occupies key-value (KV) cache memory equal to its prompt length plus the number of tokens decoded so far, and the scheduler must keep the total within a budget M without knowing how long the responses will be. Feng, Yang and Zhang (2026) gave the first constant-competitive non-clairvoyant algorithm for this model, with ratio at most 61.92, and observed that no non-trivial lower bounds were known. We prove three. (i) Every deterministic algorithm has competitive ratio at least 3 − 2/(n+1) − ε on n-job instances in which memory holds one request at a time. (ii) For every k ≥ 1, on instances in which memory holds exactly k requests, every deterministic algorithm has ratio at least (3n+1)/(n+4k+1) − ε, which tends to 3 as n grows. (iii) Every randomized algorithm has ratio at least 2 − (8k−4)/(n+4k−1) − ε against an oblivious adversary, on instances whose memory size does not grow with n. All hard instances use a single prompt length and polynomially bounded numbers. The proofs first show that when prompts are long compared with responses the model coincides with non-clairvoyant kill-and-restart scheduling on k identical machines, in unit time slots and with bounded integer processing times; they then adapt to this discrete, capped setting the adversary of Jäger, Sagnol, Schmidt genannt Waldschmidt and Warode (2025) and the memoryless-distribution argument of Motwani, Phillips and Torng (1994). We also show that a serial doubling strategy is 7-competitive when memory holds one request, so the optimal deterministic ratio in that regime lies in [3, 7]. The bounds do not cover the large-memory regime. Every statement was checked computationally on 655,195 cases, including all behaviours of all algorithms on small instances; the code is included.
+"""
+
+[[paper]]
+id = "kv-cache-np-hard"
+title = "Minimizing Latency under a KV-Cache Budget Is Strongly NP-Hard, Even with Identical Prompts"
+authors = ["Lorenzo Bradanini", "Lorenzo Tettamanti"]
+date = "2026-11-06"
+date_text = "November 2026"
+pages = 32
+bibkey = "bradanini2026nphard"
+figure_alt = "The reduction on a small instance: five lanes of long frame requests in synchronized waves, and short item requests that fit only in the first four rounds of each wave."
+summary = """
+Wang, Ye and Zhou proved that choosing when to start each request under a KV-cache budget, so as to minimize total latency, is NP-hard when prompt lengths differ, and asked whether identical prompts make it easy. The answer is no. The problem stays strongly NP-hard when every request has the same prompt, all arrive at once and every output length is known, and deciding whether all requests can meet a deadline is strongly NP-complete, so unless P = NP there is no pseudo-polynomial algorithm and no FPTAS. The reductions come from 3-Partition and Bin Packing, and the deadline construction is checked with an exact solver on 833 small instances.
+"""
+abstract = """
+Batching LLM requests under a key–value (KV) cache budget is a scheduling problem in which the memory footprint of every request grows by one unit per generated token. Wang, Ye and Zhou proved that minimizing the total end-to-end latency in this model is NP-hard when prompt lengths vary, and left open whether it remains NP-hard when all prompts have the same length, the setting in which shortest-first and geometric batching algorithms come with constant-factor guarantees. We answer the question: minimizing total latency is strongly NP-hard even when all requests share one prompt length, all arrive at time zero, and their output lengths are known; deciding whether every request can finish by a given deadline is strongly NP-complete in the same setting. The reductions, from 3-Partition and Bin Packing, rest on one observation. When the shared prompt is long compared with the outputs, the memory budget acts like k parallel lanes plus an aggregate budget on decoding progress that binds only when all k lanes are busy, and synchronized waves of long requests then leave periodic windows of exactly B rounds in which one more request fits. It follows that, unless P = NP, the problem has no pseudo-polynomial algorithm and no FPTAS, and the hardness carries over to offline kill-and-restart preemption. In the hard instances the number of requests that fit in memory at once grows with the instance, so the hardness persists when memory exceeds the largest single-request footprint by any constant factor, as the constant-factor guarantee for shortest-first admission requires. We check the deadline construction with an exact constraint solver on all 833 small instances we enumerated, and give a four-request instance with identical prompts on which no optimal schedule starts requests in shortest-output-first order.
+"""

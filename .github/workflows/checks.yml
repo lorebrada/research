@@ -1,0 +1,19 @@
+name: checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: README.md and papers.bib match papers.toml
+        run: python tools/build.py --check
+      - name: Verification suite of the lower-bounds paper
+        working-directory: code/kv-cache-lower-bounds
+        run: python verify.py

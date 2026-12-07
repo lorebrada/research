@@ -1,0 +1,68 @@
+# Research
+
+Papers I've written with Lorenzo Tettamanti on the theory of serving LLMs. Each one takes a question that a recent paper left open and answers it, with proofs and with code that checks the numbers. We wrote them outside any university and nobody has refereed them yet, so please read them as preprints. If you find a mistake, open an issue or write to me at lorenzolollobrada@gmail.com.
+
+[![checks](https://github.com/lorebrada/research/actions/workflows/checks.yml/badge.svg)](https://github.com/lorebrada/research/actions/workflows/checks.yml) &nbsp; The same list as a page: [lorebrada.github.io/research](https://lorebrada.github.io/research/)
+
+---
+
+### [The Exact Stability Region of LLM Inference under a Token Budget and a Batch-Size Limit](papers/llm-stability-region.pdf)
+
+Lorenzo Bradanini and Lorenzo Tettamanti · 4 December 2026 · 21 pages · [PDF](papers/llm-stability-region.pdf) · [BibTeX](#citing)
+
+<a href="papers/llm-stability-region.pdf"><img src="assets/fig-llm-stability-region.png" alt="The ratio of the exact capacity to the capacity allowed by the convex hull, as a function of the prompt length, for 4 and 16 output tokens; it reaches 1 only at multiples of 121 tokens."></a>
+
+Dai, Deng, Li and Peng showed that when a server limits both the tokens and the number of requests in a batch, the rates of prefill and decode tokens it can sustain must lie in a convex hull, and asked whether every point of the hull can actually be reached. The answer is no, because stability depends on the whole distribution of prompt lengths and not only on token rates. For every workload the exact limit is λ < 1/T⋆, where T⋆ is the value of a linear program over batch compositions and ways of cutting prompts into chunks. No scheduler beats it, not even one that knows the future, and a gated pipelined scheduler reaches every rate below it. The hull can overstate capacity by a factor close to 2, and on its decode-heavy edge it is reached only when every prompt length is a multiple of b₀ − k + 1.
+
+---
+
+### [Lower Bounds for Non-Clairvoyant KV-Cache Scheduling](papers/kv-cache-lower-bounds.pdf)
+
+Lorenzo Bradanini and Lorenzo Tettamanti · November 2026 · 31 pages · [PDF](papers/kv-cache-lower-bounds.pdf) · [BibTeX](#citing) · [code](code/kv-cache-lower-bounds)
+
+<a href="papers/kv-cache-lower-bounds.pdf"><img src="assets/fig-kv-cache-lower-bounds.png" alt="Proved bounds on the competitive ratio of the best deterministic non-clairvoyant scheduler, by memory regime, on a log scale from 1 to 1,000."></a>
+
+A scheduler that doesn't know how long each response will be has to decide which requests to keep in GPU memory anyway. Feng, Yang and Zhang gave the first such scheduler with a constant competitive ratio, at most 61.92, and noted that no non-trivial lower bound was known. This paper proves that no deterministic scheduler is better than 3-competitive and no randomized one better than 2-competitive when prompts are long compared with responses, and that a simple doubling strategy is 7-competitive when memory holds one request. Every statement is checked by twelve exact tests over 655,195 cases, and the code is in this repository.
+
+---
+
+### [Minimizing Latency under a KV-Cache Budget Is Strongly NP-Hard, Even with Identical Prompts](papers/kv-cache-np-hard.pdf)
+
+Lorenzo Bradanini and Lorenzo Tettamanti · November 2026 · 32 pages · [PDF](papers/kv-cache-np-hard.pdf) · [BibTeX](#citing)
+
+<a href="papers/kv-cache-np-hard.pdf"><img src="assets/fig-kv-cache-np-hard.png" alt="The reduction on a small instance: five lanes of long frame requests in synchronized waves, and short item requests that fit only in the first four rounds of each wave."></a>
+
+Wang, Ye and Zhou proved that choosing when to start each request under a KV-cache budget, so as to minimize total latency, is NP-hard when prompt lengths differ, and asked whether identical prompts make it easy. The answer is no. The problem stays strongly NP-hard when every request has the same prompt, all arrive at once and every output length is known, and deciding whether all requests can meet a deadline is strongly NP-complete, so unless P = NP there is no pseudo-polynomial algorithm and no FPTAS. The reductions come from 3-Partition and Bin Packing, and the deadline construction is checked with an exact solver on 833 small instances.
+
+---
+
+## Citing
+
+```bibtex
+@misc{bradanini2026stability,
+  author = {Bradanini, Lorenzo and Tettamanti, Lorenzo},
+  title  = {The Exact Stability Region of {LLM} Inference under a Token Budget and a Batch-Size Limit},
+  year   = {2026},
+  month  = dec,
+  note   = {Preprint, 21 pages},
+  url    = {https://github.com/lorebrada/research/blob/main/papers/llm-stability-region.pdf}
+}
+
+@misc{bradanini2026lowerbounds,
+  author = {Bradanini, Lorenzo and Tettamanti, Lorenzo},
+  title  = {Lower Bounds for Non-Clairvoyant {KV}-Cache Scheduling},
+  year   = {2026},
+  month  = nov,
+  note   = {Preprint, 31 pages},
+  url    = {https://github.com/lorebrada/research/blob/main/papers/kv-cache-lower-bounds.pdf}
+}
+
+@misc{bradanini2026nphard,
+  author = {Bradanini, Lorenzo and Tettamanti, Lorenzo},
+  title  = {Minimizing Latency under a {KV}-Cache Budget Is Strongly {NP}-Hard, Even with Identical Prompts},
+  year   = {2026},
+  month  = nov,
+  note   = {Preprint, 32 pages},
+  url    = {https://github.com/lorebrada/research/blob/main/papers/kv-cache-np-hard.pdf}
+}
+```
