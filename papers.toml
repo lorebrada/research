@@ -8,6 +8,23 @@
 #   code      optional folder with the code that comes with the paper
 
 [[paper]]
+id = "random-output-lengths"
+title = "Random Output Lengths and the Stability of Greedy KV-Cache Admission"
+authors = ["Lorenzo Bradanini", "Lorenzo Tettamanti"]
+date = "2026-12-11"
+date_text = "11 December 2026"
+pages = 21
+bibkey = "bradanini2026outputlengths"
+code = "code/random-output-lengths"
+figure_alt = "Mean prompt against the critical prompt of the output-length distribution for nine public traces, on log scales: the six interactive traces lie well above the diagonal, the three ServeGen batch traces below it, one of them at an infinite critical prompt."
+summary = """
+Ao, Dong, Luo and Simchi-Levi showed that a server that admits LLM requests until its KV cache is full, and evicts the least-progressed one on overflow, is unstable when every request has the same output length: it falls into eviction cycles that can waste up to half of its throughput. They asked what random output lengths do. The equilibrium is stable exactly when one power series built from the expected memory profile has no zero in the closed unit disk. Long tails never hurt, but concentration does: a narrow mode needs prompts of order E[L]³/(2π² Var L), even lengths never stabilize, and an output cap that a few percent of requests reach can make a stable workload unstable. Six public traces of interactive traffic are stable by wide margins; all three offline batch traces of Alibaba's ServeGen are unstable, each for a different one of these reasons.
+"""
+abstract = """
+When an LLM server admits requests until its key-value (KV) cache is full and evicts the least-progressed request on overflow, Ao, Dong, Luo and Simchi-Levi showed that fixed output lengths make the eviction-free operating point unstable, and that the server then settles into eviction cycles that can waste up to half of its throughput. They left open how random output lengths change this. We answer the question in their saturated fluid model, for any joint law of prompt length P and output length L. The equilibrium is locally stable if and only if G(w) = Σ_{s≥0} E[(P+1+s)·1{L>s}] w^s has no zero in the closed unit disk. Smooth randomness stabilizes: when the survival function of L is completely monotone, as for geometric laws, their mixtures and power-law tails, the equilibrium is stable for every prompt law, and gamma, lognormal and Weibull laws with a coefficient of variation above about 0.3 are stable even with empty prompts. Concentration destabilizes, in three ways. If L is a fixed length plus an aperiodic jitter of variance v, the critical mean prompt is E[L]³/(2π²v)(1+o(1)), and E[L]³/(2π² Var L) − E[L]/2 is a good rule of thumb for spread proportional to the mean. If every length is even, no prompt is long enough. An atom at the largest length d, which is what an output cap creates, requires E[(P+d)·1{L=d}] < E[P]+1. Six public traces of interactive traffic (chat, code, agents) are stable by wide margins; the three offline batch traces of Alibaba's ServeGen are all unstable, through a fixed output length, an output cap and a narrow mode. A simulator of the finite system reproduces the throughput of the eviction cycle to four digits and shows that, when evicted requests keep their tokens, the cost of instability moves from lost throughput to recomputation. The proofs have not been refereed; every claim is checked by the code that accompanies the paper.
+"""
+
+[[paper]]
 id = "llm-stability-region"
 title = "The Exact Stability Region of LLM Inference under a Token Budget and a Batch-Size Limit"
 authors = ["Lorenzo Bradanini", "Lorenzo Tettamanti"]

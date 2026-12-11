@@ -1,0 +1,97 @@
+{
+ "geometric": [
+  {
+   "mu": 200.0,
+   "cap": 50,
+   "alpha": 0.7822236754458712,
+   "bound": 175.00150142730942,
+   "critical_prompt": 175.04151707937916,
+   "mean_output": 44.33748858627158
+  },
+  {
+   "mu": 200.0,
+   "cap": 100,
+   "alpha": 0.6088145090359075,
+   "bound": 153.07687091361822,
+   "critical_prompt": 153.15805924810778,
+   "mean_output": 78.84591270185435
+  },
+  {
+   "mu": 200.0,
+   "cap": 200,
+   "alpha": 0.3688018308805699,
+   "bound": 115.2734113244027,
+   "critical_prompt": 115.43346158926762,
+   "mean_output": 126.60843565476647
+  },
+  {
+   "mu": 200.0,
+   "cap": 300,
+   "alpha": 0.22340924607110246,
+   "bound": 85.01617291644398,
+   "critical_prompt": 85.24773889035235,
+   "mean_output": 155.5415600318505
+  },
+  {
+   "mu": 200.0,
+   "cap": 400,
+   "alpha": 0.1353347165085562,
+   "bound": 61.45023700832816,
+   "critical_prompt": 61.74375501693463,
+   "mean_output": 173.0683914147972
+  },
+  {
+   "mu": 200.0,
+   "cap": 600,
+   "alpha": 0.049662132773908116,
+   "bound": 30.302149011909044,
+   "critical_prompt": 30.688231793020908,
+   "mean_output": 190.11723557799218
+  },
+  {
+   "mu": 200.0,
+   "cap": 800,
+   "alpha": 0.018223908064989015,
+   "bound": 13.831184690215583,
+   "critical_prompt": 14.272873806323423,
+   "mean_output": 196.373442295067
+  },
+  {
+   "mu": 200.0,
+   "cap": 1200,
+   "alpha": 0.0024539957944950124,
+   "bound": 1.9495792125827276,
+   "critical_prompt": 2.4359897876604335,
+   "mean_output": 199.51165483689533
+  }
+ ],
+ "trace": [
+  {
+   "trace": "servegen-offline-d",
+   "version": "as recorded",
+   "requests": 49986,
+   "mean_prompt": 96.38498779658305,
+   "zeros_in_disk": 6123,
+   "certified": true,
+   "cap_ratio": 1.3771986443396578
+  },
+  {
+   "trace": "servegen-offline-d",
+   "version": "without capped requests",
+   "requests": 48984,
+   "mean_prompt": 87.17422015351951,
+   "zeros_in_disk": 0,
+   "certified": true,
+   "cap_ratio": 0.00433999841634627
+  },
+  {
+   "trace": "servegen-offline-d",
+   "version": "cap spread over the last 10%",
+   "requests": 49986,
+   "mean_prompt": 96.38498779658305,
+   "zeros_in_disk": 0,
+   "certified": true,
+   "cap_ratio": 0.004797359675226576
+  }
+ ]
+}

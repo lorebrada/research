@@ -1,0 +1,87 @@
+{
+ "mode": "full",
+ "examples": {
+  "pass": true,
+  "rho_ex4": "0.720838",
+  "rho_ex5": "1.01936",
+  "l0_min": {
+   "2,3": 2,
+   "3,5": 10,
+   "2,5": 7,
+   "2,7": 18
+  },
+  "rho_27_l0_17": "1.0007559512",
+  "rho_27_l0_18": "0.998482772616"
+ },
+ "schur_cohn_vs_roots": {
+  "pass": true,
+  "laws": 3000,
+  "agree": 2999,
+  "skipped_near_circle": 1,
+  "disagreements": 0
+ },
+ "fluid_map_vs_criterion": {
+  "pass": true,
+  "laws": 400,
+  "stable_no_eviction": 115,
+  "unstable_evicted": 285,
+  "mismatches": 0
+ },
+ "completely_monotone_mixtures": {
+  "pass": true,
+  "mixtures": 10000,
+  "min_zero_modulus": 1.001018,
+  "recomputed_in_60_digits": 8975
+ },
+ "power_law_tails": {
+  "pass": true,
+  "laws": 18,
+  "min_cos_of_rotated_G": 0.004793,
+  "quadrature_vs_series_rel_err": "6.8e-10"
+ },
+ "even_lengths": {
+  "pass": true,
+  "laws": 3000,
+  "violations": 0
+ },
+ "odd_lattices": {
+  "pass": true,
+  "laws": 1500,
+  "prompts_per_law": 6,
+  "stable_found": 0
+ },
+ "cap_condition": {
+  "pass": true,
+  "laws": 3000,
+  "stable": 453,
+  "with_c_last_above_c0": 859,
+  "violations": 0
+ },
+ "crossing_rule_and_no_islands": {
+  "pass": true,
+  "laws": 500,
+  "agree": 267,
+  "integer_ties": 1,
+  "islands": 0,
+  "threshold_beyond_range": 82
+ },
+ "jitter_threshold": {
+  "pass": true,
+  "exact_checks": 9,
+  "failures": 0,
+  "max_dev_ell100": 0.0028,
+  "max_dev_ell800": 4e-05,
+  "max_harmonic_offset": "5.4e-04"
+ },
+ "two_methods_agree": {
+  "pass": true,
+  "cases": 6,
+  "max_rel_diff": "0.0e+00"
+ },
+ "certified_zero_counter": {
+  "pass": true,
+  "laws": 1000,
+  "mismatches": 0
+ },
+ "seconds": 590.8
+}

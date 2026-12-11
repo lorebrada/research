@@ -1,0 +1,1384 @@
+{
+ "mean_output": 200,
+ "cvs": [
+  0.0,
+  0.025,
+  0.05,
+  0.075,
+  0.1,
+  0.125,
+  0.15,
+  0.175,
+  0.2,
+  0.25,
+  0.3,
+  0.35,
+  0.4,
+  0.5,
+  0.6,
+  0.8,
+  1.0
+ ],
+ "runs": [
+  {
+   "kappa": 0.25,
+   "x_star_target": 4,
+   "critical_cv": 0.260144604947418,
+   "cv": 0.0,
+   "restart": {
+    "throughput_ratio": 0.60375,
+    "recompute_per_decoded": 0.5407513761753211,
+    "evictions_per_iter": 10.4325,
+    "frac_iters_with_eviction": 0.99,
+    "mean_active": 964.63
+   },
+   "resume": {
+    "throughput_ratio": 0.9996275,
+    "recompute_per_decoded": 0.45938913539724463,
+    "evictions_per_iter": 4.352105,
+    "frac_iters_with_eviction": 0.59656,
+    "mean_active": 799.635955
+   }
+  },
+  {
+   "kappa": 0.25,
+   "x_star_target": 4,
+   "critical_cv": 0.260144604947418,
+   "cv": 0.025,
+   "restart": {
+    "throughput_ratio": 0.6584482753791924,
+    "recompute_per_decoded": 0.42451731287999966,
+    "evictions_per_iter": 8.04913,
+    "frac_iters_with_eviction": 0.8828525,
+    "mean_active": 948.0331825000001
+   },
+   "resume": {
+    "throughput_ratio": 0.9995065457706933,
+    "recompute_per_decoded": 0.35109940018083513,
+    "evictions_per_iter": 3.18815,
+    "frac_iters_with_eviction": 0.48214,
+    "mean_active": 799.716805
+   }
+  },
+  {
+   "kappa": 0.25,
+   "x_star_target": 4,
+   "critical_cv": 0.260144604947418,
+   "cv": 0.05,
+   "restart": {
+    "throughput_ratio": 0.7086929745273074,
+    "recompute_per_decoded": 0.3533408644688347,
+    "evictions_per_iter": 6.5788975,
+    "frac_iters_with_eviction": 0.80132,
+    "mean_active": 930.95621
+   },
+   "resume": {
+    "throughput_ratio": 0.9995818072334719,
+    "recompute_per_decoded": 0.32298068881145053,
+    "evictions_per_iter": 2.795575,
+    "frac_iters_with_eviction": 0.475815,
+    "mean_active": 799.6136275
+   }
+  },
+  {
+   "kappa": 0.25,
+   "x_star_target": 4,
+   "critical_cv": 0.260144604947418,
+   "cv": 0.075,
+   "restart": {
+    "throughput_ratio": 0.7551301800696659,
+    "recompute_per_decoded": 0.3005843064539768,
+    "evictions_per_iter": 5.491182500000001,
+    "frac_iters_with_eviction": 0.7291175,
+    "mean_active": 913.4179975
+   },
+   "resume": {
+    "throughput_ratio": 0.9992743927550245,
+    "recompute_per_decoded": 0.2989216710331387,
+    "evictions_per_iter": 2.48853,
+    "frac_iters_with_eviction": 0.4731575,
+    "mean_active": 799.431495
+   }
+  },
+  {
+   "kappa": 0.25,
+   "x_star_target": 4,
+   "critical_cv": 0.260144604947418,
+   "cv": 0.1,
+   "restart": {
+    "throughput_ratio": 0.7993492143909591,
+    "recompute_per_decoded": 0.25944044214935646,
+    "evictions_per_iter": 4.6519449999999996,
+    "frac_iters_with_eviction": 0.6628925,
+    "mean_active": 896.5343075
+   },
+   "resume": {
+    "throughput_ratio": 0.9998513647380122,
+    "recompute_per_decoded": 0.2760510311889195,
+    "evictions_per_iter": 2.2582225,
+    "frac_iters_with_eviction": 0.46382,
+    "mean_active": 799.6214525
+   }
+  },
+  {
+   "kappa": 0.25,
+   "x_star_target": 4,
+   "critical_cv": 0.260144604947418,
+   "cv": 0.125,
+   "restart": {
+    "throughput_ratio": 0.8409625947925217,
+    "recompute_per_decoded": 0.22572852703145924,
+    "evictions_per_iter": 3.9710900000000002,
+    "frac_iters_with_eviction": 0.61069,
+    "mean_active": 879.6163349999999
+   },
+   "resume": {
+    "throughput_ratio": 0.9994236725016332,
+    "recompute_per_decoded": 0.25448669715084965,
+    "evictions_per_iter": 2.0569925,
+    "frac_iters_with_eviction": 0.451545,
+    "mean_active": 799.593625
+   }
+  },
+  {
+   "kappa": 0.25,
+   "x_star_target": 4,
+   "critical_cv": 0.260144604947418,
+   "cv": 0.15,
+   "restart": {
+    "throughput_ratio": 0.8807490744487476,
+    "recompute_per_decoded": 0.19688138125590265,
+    "evictions_per_iter": 3.398365,
+    "frac_iters_with_eviction": 0.5625225,
+    "mean_active": 863.0488
+   },
+   "resume": {
+    "throughput_ratio": 0.9992523270113916,
+    "recompute_per_decoded": 0.2353684110354966,
+    "evictions_per_iter": 1.9187750000000001,
+    "frac_iters_with_eviction": 0.43483249999999996,
+    "mean_active": 799.6671825000001
+   }
+  },
+  {
+   "kappa": 0.25,
+   "x_star_target": 4,
+   "critical_cv": 0.260144604947418,
+   "cv": 0.175,
+   "restart": {
+    "throughput_ratio": 0.9173853913944748,
+    "recompute_per_decoded": 0.17432682897553153,
+    "evictions_per_iter": 2.9537275000000003,
+    "frac_iters_with_eviction": 0.5111600000000001,
+    "mean_active": 847.1808249999999
+   },
+   "resume": {
+    "throughput_ratio": 0.9996587189930211,
+    "recompute_per_decoded": 0.21687106306363257,
+    "evictions_per_iter": 1.8378999999999999,
+    "frac_iters_with_eviction": 0.415975,
+    "mean_active": 799.74873
+   }
+  },
+  {
+   "kappa": 0.25,
+   "x_star_target": 4,
+   "critical_cv": 0.260144604947418,
+   "cv": 0.2,
+   "restart": {
+    "throughput_ratio": 0.9497813927827217,
+    "recompute_per_decoded": 0.15842959417148994,
+    "evictions_per_iter": 2.6342925,
+    "frac_iters_with_eviction": 0.46492,
+    "mean_active": 831.37625
+   },
+   "resume": {
+    "throughput_ratio": 0.9993440637109428,
+    "recompute_per_decoded": 0.19717716246609518,
+    "evictions_per_iter": 1.7827075,
+    "frac_iters_with_eviction": 0.39638,
+    "mean_active": 799.1161024999999
+   }
+  },
+  {
+   "kappa": 0.25,
+   "x_star_target": 4,
+   "critical_cv": 0.260144604947418,
+   "cv": 0.25,
+   "restart": {
+    "throughput_ratio": 0.9935797173517162,
+    "recompute_per_decoded": 0.1402084780248805,
+    "evictions_per_iter": 2.26249,
+    "frac_iters_with_eviction": 0.38364750000000003,
+    "mean_active": 806.83061
+   },
+   "resume": {
+    "throughput_ratio": 0.9997853834887115,
+    "recompute_per_decoded": 0.15526844062594675,
+    "evictions_per_iter": 1.8824174999999999,
+    "frac_iters_with_eviction": 0.3701775,
+    "mean_active": 799.3693275
+   }
+  },
+  {
+   "kappa": 0.25,
+   "x_star_target": 4,
+   "critical_cv": 0.260144604947418,
+   "cv": 0.3,
+   "restart": {
+    "throughput_ratio": 0.9976813116483354,
+    "recompute_per_decoded": 0.1342078022843801,
+    "evictions_per_iter": 2.15845,
+    "frac_iters_with_eviction": 0.36411499999999997,
+    "mean_active": 804.14465
+   },
+   "resume": {
+    "throughput_ratio": 1.0002100776704497,
+    "recompute_per_decoded": 0.1399706182078989,
+    "evictions_per_iter": 2.0697124999999996,
+    "frac_iters_with_eviction": 0.35875749999999995,
+    "mean_active": 800.0558225
+   }
+  },
+  {
+   "kappa": 0.25,
+   "x_star_target": 4,
+   "critical_cv": 0.260144604947418,
+   "cv": 0.35,
+   "restart": {
+    "throughput_ratio": 0.9963362085857286,
+    "recompute_per_decoded": 0.13624568542651339,
+    "evictions_per_iter": 2.1901325,
+    "frac_iters_with_eviction": 0.36604749999999997,
+    "mean_active": 803.74434
+   },
+   "resume": {
+    "throughput_ratio": 0.998853718020117,
+    "recompute_per_decoded": 0.14170280111041858,
+    "evictions_per_iter": 2.0997725000000003,
+    "frac_iters_with_eviction": 0.3603825,
+    "mean_active": 799.6146025
+   }
+  },
+  {
+   "kappa": 0.25,
+   "x_star_target": 4,
+   "critical_cv": 0.260144604947418,
+   "cv": 0.4,
+   "restart": {
+    "throughput_ratio": 0.996657294346194,
+    "recompute_per_decoded": 0.1387101789378437,
+    "evictions_per_iter": 2.229355,
+    "frac_iters_with_eviction": 0.3690725,
+    "mean_active": 803.6017999999999
+   },
+   "resume": {
+    "throughput_ratio": 0.9991916768256317,
+    "recompute_per_decoded": 0.14357542297299303,
+    "evictions_per_iter": 2.12588,
+    "frac_iters_with_eviction": 0.36263,
+    "mean_active": 799.3112725000001
+   }
+  },
+  {
+   "kappa": 0.25,
+   "x_star_target": 4,
+   "critical_cv": 0.260144604947418,
+   "cv": 0.5,
+   "restart": {
+    "throughput_ratio": 0.9974873527036637,
+    "recompute_per_decoded": 0.14309966206188962,
+    "evictions_per_iter": 2.3001750000000003,
+    "frac_iters_with_eviction": 0.37538499999999997,
+    "mean_active": 803.6966500000001
+   },
+   "resume": {
+    "throughput_ratio": 0.9999854882382799,
+    "recompute_per_decoded": 0.1487660274250509,
+    "evictions_per_iter": 2.2000849999999996,
+    "frac_iters_with_eviction": 0.36897749999999996,
+    "mean_active": 799.1262225
+   }
+  },
+  {
+   "kappa": 0.25,
+   "x_star_target": 4,
+   "critical_cv": 0.260144604947418,
+   "cv": 0.6,
+   "restart": {
+    "throughput_ratio": 0.9986278937171812,
+    "recompute_per_decoded": 0.14956121245858273,
+    "evictions_per_iter": 2.4033175,
+    "frac_iters_with_eviction": 0.38358000000000003,
+    "mean_active": 803.4562175
+   },
+   "resume": {
+    "throughput_ratio": 1.0010572742367478,
+    "recompute_per_decoded": 0.1545419672369937,
+    "evictions_per_iter": 2.2804725,
+    "frac_iters_with_eviction": 0.375845,
+    "mean_active": 798.467555
+   }
+  },
+  {
+   "kappa": 0.25,
+   "x_star_target": 4,
+   "critical_cv": 0.260144604947418,
+   "cv": 0.8,
+   "restart": {
+    "throughput_ratio": 0.9955216660693571,
+    "recompute_per_decoded": 0.1625864884572834,
+    "evictions_per_iter": 2.6200900000000003,
+    "frac_iters_with_eviction": 0.4017625,
+    "mean_active": 805.755265
+   },
+   "resume": {
+    "throughput_ratio": 0.9980135483428622,
+    "recompute_per_decoded": 0.16969571596376204,
+    "evictions_per_iter": 2.4948,
+    "frac_iters_with_eviction": 0.3947225,
+    "mean_active": 799.8051925
+   }
+  },
+  {
+   "kappa": 0.25,
+   "x_star_target": 4,
+   "critical_cv": 0.260144604947418,
+   "cv": 1.0,
+   "restart": {
+    "throughput_ratio": 0.9963963666591195,
+    "recompute_per_decoded": 0.1786275612070849,
+    "evictions_per_iter": 2.8861100000000004,
+    "frac_iters_with_eviction": 0.4239725,
+    "mean_active": 807.8555375
+   },
+   "resume": {
+    "throughput_ratio": 0.9988944983493344,
+    "recompute_per_decoded": 0.18628411489398405,
+    "evictions_per_iter": 2.7145625,
+    "frac_iters_with_eviction": 0.41518,
+    "mean_active": 800.4789075
+   }
+  },
+  {
+   "kappa": 1.0,
+   "x_star_target": 4,
+   "critical_cv": 0.1849146342184395,
+   "cv": 0.0,
+   "restart": {
+    "throughput_ratio": 0.75125,
+    "recompute_per_decoded": 0.7925674253585495,
+    "evictions_per_iter": 3.295,
+    "frac_iters_with_eviction": 0.995,
+    "mean_active": 831.475
+   },
+   "resume": {
+    "throughput_ratio": 0.99942375,
+    "recompute_per_decoded": 0.5330054660521231,
+    "evictions_per_iter": 1.72092,
+    "frac_iters_with_eviction": 0.59587,
+    "mean_active": 799.545065
+   }
+  },
+  {
+   "kappa": 1.0,
+   "x_star_target": 4,
+   "critical_cv": 0.1849146342184395,
+   "cv": 0.025,
+   "restart": {
+    "throughput_ratio": 0.8009220821494549,
+    "recompute_per_decoded": 0.655593076674116,
+    "evictions_per_iter": 2.71701,
+    "frac_iters_with_eviction": 0.8450975000000001,
+    "mean_active": 828.870875
+   },
+   "resume": {
+    "throughput_ratio": 0.9998330691814616,
+    "recompute_per_decoded": 0.4555731001051732,
+    "evictions_per_iter": 1.429315,
+    "frac_iters_with_eviction": 0.5595275,
+    "mean_active": 799.589205
+   }
+  },
+  {
+   "kappa": 1.0,
+   "x_star_target": 4,
+   "critical_cv": 0.1849146342184395,
+   "cv": 0.05,
+   "restart": {
+    "throughput_ratio": 0.8416173523040276,
+    "recompute_per_decoded": 0.5504685678679142,
+    "evictions_per_iter": 2.2715449999999997,
+    "frac_iters_with_eviction": 0.7287175,
+    "mean_active": 825.3132175000001
+   },
+   "resume": {
+    "throughput_ratio": 0.9993899417394738,
+    "recompute_per_decoded": 0.39865136680617347,
+    "evictions_per_iter": 1.2488025,
+    "frac_iters_with_eviction": 0.5038925,
+    "mean_active": 799.551565
+   }
+  },
+  {
+   "kappa": 1.0,
+   "x_star_target": 4,
+   "critical_cv": 0.1849146342184395,
+   "cv": 0.075,
+   "restart": {
+    "throughput_ratio": 0.8785979075357668,
+    "recompute_per_decoded": 0.4563522521515083,
+    "evictions_per_iter": 1.873745,
+    "frac_iters_with_eviction": 0.6202875,
+    "mean_active": 821.1836324999999
+   },
+   "resume": {
+    "throughput_ratio": 0.9994470575102723,
+    "recompute_per_decoded": 0.34196792562898803,
+    "evictions_per_iter": 1.0634199999999998,
+    "frac_iters_with_eviction": 0.45231,
+    "mean_active": 799.3999100000001
+   }
+  },
+  {
+   "kappa": 1.0,
+   "x_star_target": 4,
+   "critical_cv": 0.1849146342184395,
+   "cv": 0.1,
+   "restart": {
+    "throughput_ratio": 0.9125658379175454,
+    "recompute_per_decoded": 0.36853871629703205,
+    "evictions_per_iter": 1.5049000000000001,
+    "frac_iters_with_eviction": 0.5171975,
+    "mean_active": 816.6849024999999
+   },
+   "resume": {
+    "throughput_ratio": 0.999526156071138,
+    "recompute_per_decoded": 0.2867234728350467,
+    "evictions_per_iter": 0.8855999999999999,
+    "frac_iters_with_eviction": 0.4026975,
+    "mean_active": 799.5449550000001
+   }
+  },
+  {
+   "kappa": 1.0,
+   "x_star_target": 4,
+   "critical_cv": 0.1849146342184395,
+   "cv": 0.125,
+   "restart": {
+    "throughput_ratio": 0.9423562265428933,
+    "recompute_per_decoded": 0.2865389237352499,
+    "evictions_per_iter": 1.163345,
+    "frac_iters_with_eviction": 0.42083499999999996,
+    "mean_active": 811.997795
+   },
+   "resume": {
+    "throughput_ratio": 0.9995425130069353,
+    "recompute_per_decoded": 0.23964721514845183,
+    "evictions_per_iter": 0.7539175,
+    "frac_iters_with_eviction": 0.34378,
+    "mean_active": 799.54934
+   }
+  },
+  {
+   "kappa": 1.0,
+   "x_star_target": 4,
+   "critical_cv": 0.1849146342184395,
+   "cv": 0.15,
+   "restart": {
+    "throughput_ratio": 0.9692506464929174,
+    "recompute_per_decoded": 0.20724761516003398,
+    "evictions_per_iter": 0.8361825,
+    "frac_iters_with_eviction": 0.324575,
+    "mean_active": 806.9405525
+   },
+   "resume": {
+    "throughput_ratio": 0.9993613109383611,
+    "recompute_per_decoded": 0.19207751390944847,
+    "evictions_per_iter": 0.62866,
+    "frac_iters_with_eviction": 0.28203500000000004,
+    "mean_active": 799.6458125
+   }
+  },
+  {
+   "kappa": 1.0,
+   "x_star_target": 4,
+   "critical_cv": 0.1849146342184395,
+   "cv": 0.175,
+   "restart": {
+    "throughput_ratio": 0.9918330193754809,
+    "recompute_per_decoded": 0.13426111288399495,
+    "evictions_per_iter": 0.5383875,
+    "frac_iters_with_eviction": 0.220995,
+    "mean_active": 802.0004650000001
+   },
+   "resume": {
+    "throughput_ratio": 0.999496792763187,
+    "recompute_per_decoded": 0.1370654963174015,
+    "evictions_per_iter": 0.48202999999999996,
+    "frac_iters_with_eviction": 0.21354250000000002,
+    "mean_active": 799.72792
+   }
+  },
+  {
+   "kappa": 1.0,
+   "x_star_target": 4,
+   "critical_cv": 0.1849146342184395,
+   "cv": 0.2,
+   "restart": {
+    "throughput_ratio": 0.9990759208753257,
+    "recompute_per_decoded": 0.06012193185791537,
+    "evictions_per_iter": 0.2402575,
+    "frac_iters_with_eviction": 0.110065,
+    "mean_active": 799.2339374999999
+   },
+   "resume": {
+    "throughput_ratio": 0.9994002965813782,
+    "recompute_per_decoded": 0.06009181949263906,
+    "evictions_per_iter": 0.2382525,
+    "frac_iters_with_eviction": 0.1093775,
+    "mean_active": 799.1129575
+   }
+  },
+  {
+   "kappa": 1.0,
+   "x_star_target": 4,
+   "critical_cv": 0.1849146342184395,
+   "cv": 0.25,
+   "restart": {
+    "throughput_ratio": 0.9993040749341373,
+    "recompute_per_decoded": 0.059792521757387765,
+    "evictions_per_iter": 0.2389775,
+    "frac_iters_with_eviction": 0.112515,
+    "mean_active": 799.3557825
+   },
+   "resume": {
+    "throughput_ratio": 0.9996190758096933,
+    "recompute_per_decoded": 0.06005674175397947,
+    "evictions_per_iter": 0.23823,
+    "frac_iters_with_eviction": 0.11185,
+    "mean_active": 799.240325
+   }
+  },
+  {
+   "kappa": 1.0,
+   "x_star_target": 4,
+   "critical_cv": 0.1849146342184395,
+   "cv": 0.3,
+   "restart": {
+    "throughput_ratio": 0.9996619828417578,
+    "recompute_per_decoded": 0.06043989975586619,
+    "evictions_per_iter": 0.24174,
+    "frac_iters_with_eviction": 0.1159825,
+    "mean_active": 799.9351650000001
+   },
+   "resume": {
+    "throughput_ratio": 0.9999201081947742,
+    "recompute_per_decoded": 0.06083226646920872,
+    "evictions_per_iter": 0.2414875,
+    "frac_iters_with_eviction": 0.1159625,
+    "mean_active": 799.815315
+   }
+  },
+  {
+   "kappa": 1.0,
+   "x_star_target": 4,
+   "critical_cv": 0.1849146342184395,
+   "cv": 0.35,
+   "restart": {
+    "throughput_ratio": 0.9985388768173424,
+    "recompute_per_decoded": 0.061274326169817976,
+    "evictions_per_iter": 0.24501,
+    "frac_iters_with_eviction": 0.119045,
+    "mean_active": 799.7150425
+   },
+   "resume": {
+    "throughput_ratio": 0.9988182524282201,
+    "recompute_per_decoded": 0.06168558717512283,
+    "evictions_per_iter": 0.24481,
+    "frac_iters_with_eviction": 0.119455,
+    "mean_active": 799.587815
+   }
+  },
+  {
+   "kappa": 1.0,
+   "x_star_target": 4,
+   "critical_cv": 0.1849146342184395,
+   "cv": 0.4,
+   "restart": {
+    "throughput_ratio": 0.9988856748773447,
+    "recompute_per_decoded": 0.06250228787041998,
+    "evictions_per_iter": 0.24982749999999998,
+    "frac_iters_with_eviction": 0.1232925,
+    "mean_active": 799.4187075
+   },
+   "resume": {
+    "throughput_ratio": 0.9991656750685418,
+    "recompute_per_decoded": 0.062516722217105,
+    "evictions_per_iter": 0.24801499999999999,
+    "frac_iters_with_eviction": 0.12248,
+    "mean_active": 799.2900275
+   }
+  },
+  {
+   "kappa": 1.0,
+   "x_star_target": 4,
+   "critical_cv": 0.1849146342184395,
+   "cv": 0.5,
+   "restart": {
+    "throughput_ratio": 0.9995128430377482,
+    "recompute_per_decoded": 0.06395596182054915,
+    "evictions_per_iter": 0.25554,
+    "frac_iters_with_eviction": 0.1287975,
+    "mean_active": 799.1118225
+   },
+   "resume": {
+    "throughput_ratio": 0.9998078436742662,
+    "recompute_per_decoded": 0.0643292547457456,
+    "evictions_per_iter": 0.2550975,
+    "frac_iters_with_eviction": 0.1284575,
+    "mean_active": 798.97351
+   }
+  },
+  {
+   "kappa": 1.0,
+   "x_star_target": 4,
+   "critical_cv": 0.1849146342184395,
+   "cv": 0.6,
+   "restart": {
+    "throughput_ratio": 1.0004361231362768,
+    "recompute_per_decoded": 0.06582375971714996,
+    "evictions_per_iter": 0.2627425,
+    "frac_iters_with_eviction": 0.13380999999999998,
+    "mean_active": 798.321925
+   },
+   "resume": {
+    "throughput_ratio": 1.000697373756649,
+    "recompute_per_decoded": 0.06620747735761878,
+    "evictions_per_iter": 0.26226499999999997,
+    "frac_iters_with_eviction": 0.1337525,
+    "mean_active": 798.16902
+   }
+  },
+  {
+   "kappa": 1.0,
+   "x_star_target": 4,
+   "critical_cv": 0.1849146342184395,
+   "cv": 0.8,
+   "restart": {
+    "throughput_ratio": 0.9977543546001811,
+    "recompute_per_decoded": 0.07052893975259739,
+    "evictions_per_iter": 0.282115,
+    "frac_iters_with_eviction": 0.143575,
+    "mean_active": 799.9957899999999
+   },
+   "resume": {
+    "throughput_ratio": 0.9980131050852366,
+    "recompute_per_decoded": 0.07072827977231431,
+    "evictions_per_iter": 0.280715,
+    "frac_iters_with_eviction": 0.14311000000000001,
+    "mean_active": 799.8107875000001
+   }
+  },
+  {
+   "kappa": 1.0,
+   "x_star_target": 4,
+   "critical_cv": 0.1849146342184395,
+   "cv": 1.0,
+   "restart": {
+    "throughput_ratio": 0.9987157928512995,
+    "recompute_per_decoded": 0.07587468054546428,
+    "evictions_per_iter": 0.3038,
+    "frac_iters_with_eviction": 0.1537,
+    "mean_active": 800.785875
+   },
+   "resume": {
+    "throughput_ratio": 0.9989882934175116,
+    "recompute_per_decoded": 0.07622315495285106,
+    "evictions_per_iter": 0.3027175,
+    "frac_iters_with_eviction": 0.15347,
+    "mean_active": 800.5631675
+   }
+  },
+  {
+   "kappa": 4.0,
+   "x_star_target": 4,
+   "critical_cv": 0.10616859005764129,
+   "cv": 0.0,
+   "restart": {
+    "throughput_ratio": 0.9,
+    "recompute_per_decoded": 1.0063394402859598,
+    "evictions_per_iter": 1.01,
+    "frac_iters_with_eviction": 0.985,
+    "mean_active": 802.91
+   },
+   "resume": {
+    "throughput_ratio": 0.99938125,
+    "recompute_per_decoded": 0.5577514039793074,
+    "evictions_per_iter": 0.519865,
+    "frac_iters_with_eviction": 0.508495,
+    "mean_active": 799.505195
+   }
+  },
+  {
+   "kappa": 4.0,
+   "x_star_target": 4,
+   "critical_cv": 0.10616859005764129,
+   "cv": 0.025,
+   "restart": {
+    "throughput_ratio": 0.9330873069718383,
+    "recompute_per_decoded": 0.7686287212110701,
+    "evictions_per_iter": 0.77103,
+    "frac_iters_with_eviction": 0.75378,
+    "mean_active": 802.499285
+   },
+   "resume": {
+    "throughput_ratio": 0.9989885874478908,
+    "recompute_per_decoded": 0.556506500980929,
+    "evictions_per_iter": 0.5139775,
+    "frac_iters_with_eviction": 0.507565,
+    "mean_active": 799.5396725
+   }
+  },
+  {
+   "kappa": 4.0,
+   "x_star_target": 4,
+   "critical_cv": 0.10616859005764129,
+   "cv": 0.05,
+   "restart": {
+    "throughput_ratio": 0.9583250511601231,
+    "recompute_per_decoded": 0.5771592545021924,
+    "evictions_per_iter": 0.5784275000000001,
+    "frac_iters_with_eviction": 0.56874,
+    "mean_active": 801.75792
+   },
+   "resume": {
+    "throughput_ratio": 0.9993750800611421,
+    "recompute_per_decoded": 0.4310711362168228,
+    "evictions_per_iter": 0.39747750000000004,
+    "frac_iters_with_eviction": 0.3942825,
+    "mean_active": 799.5123000000001
+   }
+  },
+  {
+   "kappa": 4.0,
+   "x_star_target": 4,
+   "critical_cv": 0.10616859005764129,
+   "cv": 0.075,
+   "restart": {
+    "throughput_ratio": 0.9781632720914842,
+    "recompute_per_decoded": 0.3931474975815876,
+    "evictions_per_iter": 0.39352750000000003,
+    "frac_iters_with_eviction": 0.38874,
+    "mean_active": 800.7732525
+   },
+   "resume": {
+    "throughput_ratio": 0.9993239137839927,
+    "recompute_per_decoded": 0.31920950265794656,
+    "evictions_per_iter": 0.298655,
+    "frac_iters_with_eviction": 0.29667,
+    "mean_active": 799.4156175
+   }
+  },
+  {
+   "kappa": 4.0,
+   "x_star_target": 4,
+   "critical_cv": 0.10616859005764129,
+   "cv": 0.1,
+   "restart": {
+    "throughput_ratio": 0.9955703885725853,
+    "recompute_per_decoded": 0.18990098534212607,
+    "evictions_per_iter": 0.18985249999999998,
+    "frac_iters_with_eviction": 0.18829,
+    "mean_active": 799.7955225000001
+   },
+   "resume": {
+    "throughput_ratio": 0.9994010174689056,
+    "recompute_per_decoded": 0.17780486040567278,
+    "evictions_per_iter": 0.171715,
+    "frac_iters_with_eviction": 0.17081000000000002,
+    "mean_active": 799.45076
+   }
+  },
+  {
+   "kappa": 4.0,
+   "x_star_target": 4,
+   "critical_cv": 0.10616859005764129,
+   "cv": 0.125,
+   "restart": {
+    "throughput_ratio": 0.999484457839289,
+    "recompute_per_decoded": 0.018656719755488833,
+    "evictions_per_iter": 0.018645000000000002,
+    "frac_iters_with_eviction": 0.018632500000000003,
+    "mean_active": 799.4981275
+   },
+   "resume": {
+    "throughput_ratio": 0.9994932078508796,
+    "recompute_per_decoded": 0.01883986076591236,
+    "evictions_per_iter": 0.0188025,
+    "frac_iters_with_eviction": 0.0187975,
+    "mean_active": 799.495705
+   }
+  },
+  {
+   "kappa": 4.0,
+   "x_star_target": 4,
+   "critical_cv": 0.10616859005764129,
+   "cv": 0.15,
+   "restart": {
+    "throughput_ratio": 0.9992739021770678,
+    "recompute_per_decoded": 0.01861928168981218,
+    "evictions_per_iter": 0.01861,
+    "frac_iters_with_eviction": 0.01859,
+    "mean_active": 799.6013925
+   },
+   "resume": {
+    "throughput_ratio": 0.9993039022038963,
+    "recompute_per_decoded": 0.018554230282564747,
+    "evictions_per_iter": 0.018520000000000002,
+    "frac_iters_with_eviction": 0.018505,
+    "mean_active": 799.59956
+   }
+  },
+  {
+   "kappa": 4.0,
+   "x_star_target": 4,
+   "critical_cv": 0.10616859005764129,
+   "cv": 0.175,
+   "restart": {
+    "throughput_ratio": 0.999376293073793,
+    "recompute_per_decoded": 0.018330887687659166,
+    "evictions_per_iter": 0.0183225,
+    "frac_iters_with_eviction": 0.018305000000000002,
+    "mean_active": 799.6344449999999
+   },
+   "resume": {
+    "throughput_ratio": 0.9993900430806901,
+    "recompute_per_decoded": 0.018508567826421136,
+    "evictions_per_iter": 0.018475,
+    "frac_iters_with_eviction": 0.0184675,
+    "mean_active": 799.6320725
+   }
+  },
+  {
+   "kappa": 4.0,
+   "x_star_target": 4,
+   "critical_cv": 0.10616859005764129,
+   "cv": 0.2,
+   "restart": {
+    "throughput_ratio": 0.9992443647655177,
+    "recompute_per_decoded": 0.018559972410196197,
+    "evictions_per_iter": 0.0185375,
+    "frac_iters_with_eviction": 0.018527500000000002,
+    "mean_active": 799.0314475
+   },
+   "resume": {
+    "throughput_ratio": 0.9992837397904922,
+    "recompute_per_decoded": 0.018462217237610316,
+    "evictions_per_iter": 0.018415,
+    "frac_iters_with_eviction": 0.0184125,
+    "mean_active": 799.029425
+   }
+  },
+  {
+   "kappa": 4.0,
+   "x_star_target": 4,
+   "critical_cv": 0.10616859005764129,
+   "cv": 0.25,
+   "restart": {
+    "throughput_ratio": 0.9994271340081435,
+    "recompute_per_decoded": 0.018442635184628332,
+    "evictions_per_iter": 0.0184225,
+    "frac_iters_with_eviction": 0.01842,
+    "mean_active": 799.1267375
+   },
+   "resume": {
+    "throughput_ratio": 0.9994521340286595,
+    "recompute_per_decoded": 0.018367322076124404,
+    "evictions_per_iter": 0.0183225,
+    "frac_iters_with_eviction": 0.018314999999999998,
+    "mean_active": 799.1234
+   }
+  },
+  {
+   "kappa": 4.0,
+   "x_star_target": 4,
+   "critical_cv": 0.10616859005764129,
+   "cv": 0.3,
+   "restart": {
+    "throughput_ratio": 0.9996918715069641,
+    "recompute_per_decoded": 0.018163068699901426,
+    "evictions_per_iter": 0.018154999999999998,
+    "frac_iters_with_eviction": 0.018145,
+    "mean_active": 799.6435725
+   },
+   "resume": {
+    "throughput_ratio": 0.9997099965199316,
+    "recompute_per_decoded": 0.01814007010890068,
+    "evictions_per_iter": 0.0181075,
+    "frac_iters_with_eviction": 0.0181075,
+    "mean_active": 799.6408650000001
+   }
+  },
+  {
+   "kappa": 4.0,
+   "x_star_target": 4,
+   "critical_cv": 0.10616859005764129,
+   "cv": 0.35,
+   "restart": {
+    "throughput_ratio": 0.9987575950122979,
+    "recompute_per_decoded": 0.018067268880678788,
+    "evictions_per_iter": 0.018057499999999997,
+    "frac_iters_with_eviction": 0.01805,
+    "mean_active": 799.5662075
+   },
+   "resume": {
+    "throughput_ratio": 0.9987894700152351,
+    "recompute_per_decoded": 0.0182194134168805,
+    "evictions_per_iter": 0.018185,
+    "frac_iters_with_eviction": 0.018162499999999998,
+    "mean_active": 799.5644175
+   }
+  },
+  {
+   "kappa": 4.0,
+   "x_star_target": 4,
+   "critical_cv": 0.10616859005764129,
+   "cv": 0.4,
+   "restart": {
+    "throughput_ratio": 0.999118527115308,
+    "recompute_per_decoded": 0.018101428505249574,
+    "evictions_per_iter": 0.018085,
+    "frac_iters_with_eviction": 0.0180725,
+    "mean_active": 799.273645
+   },
+   "resume": {
+    "throughput_ratio": 0.999139152123883,
+    "recompute_per_decoded": 0.018120944010048573,
+    "evictions_per_iter": 0.01808,
+    "frac_iters_with_eviction": 0.0180675,
+    "mean_active": 799.2719924999999
+   }
+  },
+  {
+   "kappa": 4.0,
+   "x_star_target": 4,
+   "critical_cv": 0.10616859005764129,
+   "cv": 0.5,
+   "restart": {
+    "throughput_ratio": 0.9996156880813685,
+    "recompute_per_decoded": 0.018303581833606454,
+    "evictions_per_iter": 0.018277500000000002,
+    "frac_iters_with_eviction": 0.018265,
+    "mean_active": 798.8592025
+   },
+   "resume": {
+    "throughput_ratio": 0.9996419380999495,
+    "recompute_per_decoded": 0.018346030126955806,
+    "evictions_per_iter": 0.018295,
+    "frac_iters_with_eviction": 0.018277500000000002,
+    "mean_active": 798.8570525
+   }
+  },
+  {
+   "kappa": 4.0,
+   "x_star_target": 4,
+   "critical_cv": 0.10616859005764129,
+   "cv": 0.6,
+   "restart": {
+    "throughput_ratio": 1.0003841956933262,
+    "recompute_per_decoded": 0.01820233252200245,
+    "evictions_per_iter": 0.018154999999999998,
+    "frac_iters_with_eviction": 0.01815,
+    "mean_active": 797.91968
+   },
+   "resume": {
+    "throughput_ratio": 1.0004035707024088,
+    "recompute_per_decoded": 0.018093891930482484,
+    "evictions_per_iter": 0.0180225,
+    "frac_iters_with_eviction": 0.01802,
+    "mean_active": 797.9169175
+   }
+  },
+  {
+   "kappa": 4.0,
+   "x_star_target": 4,
+   "critical_cv": 0.10616859005764129,
+   "cv": 0.8,
+   "restart": {
+    "throughput_ratio": 0.9980040275874054,
+    "recompute_per_decoded": 0.018321919218997167,
+    "evictions_per_iter": 0.0183175,
+    "frac_iters_with_eviction": 0.018295,
+    "mean_active": 799.81363
+   },
+   "resume": {
+    "throughput_ratio": 0.9980234026054503,
+    "recompute_per_decoded": 0.018684535016708685,
+    "evictions_per_iter": 0.018655,
+    "frac_iters_with_eviction": 0.0186375,
+    "mean_active": 799.81032
+   }
+  },
+  {
+   "kappa": 4.0,
+   "x_star_target": 4,
+   "critical_cv": 0.10616859005764129,
+   "cv": 1.0,
+   "restart": {
+    "throughput_ratio": 0.9990558221621758,
+    "recompute_per_decoded": 0.01857288661289714,
+    "evictions_per_iter": 0.0185875,
+    "frac_iters_with_eviction": 0.0185375,
+    "mean_active": 800.648455
+   },
+   "resume": {
+    "throughput_ratio": 0.9990720721756268,
+    "recompute_per_decoded": 0.018493308330078072,
+    "evictions_per_iter": 0.0184825,
+    "frac_iters_with_eviction": 0.01842,
+    "mean_active": 800.6443899999999
+   }
+  },
+  {
+   "kappa": 1.0,
+   "x_star_target": 40,
+   "critical_cv": 0.1849146342184395,
+   "cv": 0.0,
+   "restart": {
+    "throughput_ratio": 0.75125,
+    "recompute_per_decoded": 0.7229080817323821,
+    "evictions_per_iter": 30.06,
+    "frac_iters_with_eviction": 0.995,
+    "mean_active": 8316.41
+   },
+   "resume": {
+    "throughput_ratio": 0.999941875,
+    "recompute_per_decoded": 0.5252332425309373,
+    "evictions_per_iter": 17.03145,
+    "frac_iters_with_eviction": 0.641565,
+    "mean_active": 7999.54662
+   }
+  },
+  {
+   "kappa": 1.0,
+   "x_star_target": 40,
+   "critical_cv": 0.1849146342184395,
+   "cv": 0.025,
+   "restart": {
+    "throughput_ratio": 0.8017545000558509,
+    "recompute_per_decoded": 0.5980337312402435,
+    "evictions_per_iter": 24.789520000000003,
+    "frac_iters_with_eviction": 0.846545,
+    "mean_active": 8290.341715
+   },
+   "resume": {
+    "throughput_ratio": 1.0002735935249358,
+    "recompute_per_decoded": 0.3975154510076232,
+    "evictions_per_iter": 12.753309999999999,
+    "frac_iters_with_eviction": 0.5947175,
+    "mean_active": 7999.970995
+   }
+  },
+  {
+   "kappa": 1.0,
+   "x_star_target": 40,
+   "critical_cv": 0.1849146342184395,
+   "cv": 0.05,
+   "restart": {
+    "throughput_ratio": 0.8429639903414835,
+    "recompute_per_decoded": 0.49613083760933885,
+    "evictions_per_iter": 20.47878,
+    "frac_iters_with_eviction": 0.7293974999999999,
+    "mean_active": 8255.395035
+   },
+   "resume": {
+    "throughput_ratio": 0.9997604841735781,
+    "recompute_per_decoded": 0.33154860934478647,
+    "evictions_per_iter": 10.6233125,
+    "frac_iters_with_eviction": 0.521085,
+    "mean_active": 7999.35448
+   }
+  },
+  {
+   "kappa": 1.0,
+   "x_star_target": 40,
+   "critical_cv": 0.1849146342184395,
+   "cv": 0.075,
+   "restart": {
+    "throughput_ratio": 0.8795551712795153,
+    "recompute_per_decoded": 0.40351772734816116,
+    "evictions_per_iter": 16.5716575,
+    "frac_iters_with_eviction": 0.6257349999999999,
+    "mean_active": 8213.595705
+   },
+   "resume": {
+    "throughput_ratio": 0.99993263222098,
+    "recompute_per_decoded": 0.2731346596310886,
+    "evictions_per_iter": 8.683485000000001,
+    "frac_iters_with_eviction": 0.5054575,
+    "mean_active": 7998.3178
+   }
+  },
+  {
+   "kappa": 1.0,
+   "x_star_target": 40,
+   "critical_cv": 0.1849146342184395,
+   "cv": 0.1,
+   "restart": {
+    "throughput_ratio": 0.9130003715092389,
+    "recompute_per_decoded": 0.3154664370416571,
+    "evictions_per_iter": 12.884555,
+    "frac_iters_with_eviction": 0.5307,
+    "mean_active": 8168.573965
+   },
+   "resume": {
+    "throughput_ratio": 0.9998642580630408,
+    "recompute_per_decoded": 0.2214657992743077,
+    "evictions_per_iter": 6.8512275,
+    "frac_iters_with_eviction": 0.4982,
+    "mean_active": 7998.68509
+   }
+  },
+  {
+   "kappa": 1.0,
+   "x_star_target": 40,
+   "critical_cv": 0.1849146342184395,
+   "cv": 0.125,
+   "restart": {
+    "throughput_ratio": 0.9438192118950703,
+    "recompute_per_decoded": 0.2304654108925807,
+    "evictions_per_iter": 9.357865,
+    "frac_iters_with_eviction": 0.4420175,
+    "mean_active": 8120.843510000001
+   },
+   "resume": {
+    "throughput_ratio": 1.000006349491668,
+    "recompute_per_decoded": 0.17495099847489842,
+    "evictions_per_iter": 5.413152500000001,
+    "frac_iters_with_eviction": 0.42084,
+    "mean_active": 7999.175595000001
+   }
+  },
+  {
+   "kappa": 1.0,
+   "x_star_target": 40,
+   "critical_cv": 0.1849146342184395,
+   "cv": 0.15,
+   "restart": {
+    "throughput_ratio": 0.9706885839377415,
+    "recompute_per_decoded": 0.14465162379778485,
+    "evictions_per_iter": 5.83719,
+    "frac_iters_with_eviction": 0.35475500000000004,
+    "mean_active": 8070.684925
+   },
+   "resume": {
+    "throughput_ratio": 0.9998134670810634,
+    "recompute_per_decoded": 0.1225776828398488,
+    "evictions_per_iter": 3.90278,
+    "frac_iters_with_eviction": 0.33001499999999995,
+    "mean_active": 8000.015125
+   }
+  },
+  {
+   "kappa": 1.0,
+   "x_star_target": 40,
+   "critical_cv": 0.1849146342184395,
+   "cv": 0.175,
+   "restart": {
+    "throughput_ratio": 0.9927336609188993,
+    "recompute_per_decoded": 0.057639784331879135,
+    "evictions_per_iter": 2.3116700000000003,
+    "frac_iters_with_eviction": 0.235875,
+    "mean_active": 8021.081725
+   },
+   "resume": {
+    "throughput_ratio": 0.9999244121135199,
+    "recompute_per_decoded": 0.05864580767967559,
+    "evictions_per_iter": 1.986125,
+    "frac_iters_with_eviction": 0.22153,
+    "mean_active": 8000.665870000001
+   }
+  },
+  {
+   "kappa": 1.0,
+   "x_star_target": 40,
+   "critical_cv": 0.1849146342184395,
+   "cv": 0.2,
+   "restart": {
+    "throughput_ratio": 0.999990198970413,
+    "recompute_per_decoded": 2.0951701859294834e-05,
+    "evictions_per_iter": 0.0008374999999999999,
+    "frac_iters_with_eviction": 0.00027749999999999997,
+    "mean_active": 7994.60489
+   },
+   "resume": {
+    "throughput_ratio": 0.9999888239695318,
+    "recompute_per_decoded": 1.9484949305620452e-05,
+    "evictions_per_iter": 0.0007750000000000001,
+    "frac_iters_with_eviction": 0.00027249999999999996,
+    "mean_active": 7994.603805000001
+   }
+  },
+  {
+   "kappa": 1.0,
+   "x_star_target": 40,
+   "critical_cv": 0.1849146342184395,
+   "cv": 0.25,
+   "restart": {
+    "throughput_ratio": 0.9998983012065537,
+    "recompute_per_decoded": 1.838617323867549e-05,
+    "evictions_per_iter": 0.000735,
+    "frac_iters_with_eviction": 0.0002525,
+    "mean_active": 7995.15007
+   },
+   "resume": {
+    "throughput_ratio": 0.9998917387054236,
+    "recompute_per_decoded": 1.6466822717980508e-05,
+    "evictions_per_iter": 0.000655,
+    "frac_iters_with_eviction": 0.00023,
+    "mean_active": 7995.147095
+   }
+  },
+  {
+   "kappa": 1.0,
+   "x_star_target": 40,
+   "critical_cv": 0.1849146342184395,
+   "cv": 0.3,
+   "restart": {
+    "throughput_ratio": 1.0000552718667544,
+    "recompute_per_decoded": 1.918632202727756e-05,
+    "evictions_per_iter": 0.0007675,
+    "frac_iters_with_eviction": 0.00024249999999999999,
+    "mean_active": 8000.37255
+   },
+   "resume": {
+    "throughput_ratio": 1.0000570843669698,
+    "recompute_per_decoded": 2.0475823403459087e-05,
+    "evictions_per_iter": 0.000815,
+    "frac_iters_with_eviction": 0.000235,
+    "mean_active": 8000.36974
+   }
+  },
+  {
+   "kappa": 1.0,
+   "x_star_target": 40,
+   "critical_cv": 0.1849146342184395,
+   "cv": 0.35,
+   "restart": {
+    "throughput_ratio": 0.9999836431581299,
+    "recompute_per_decoded": 2.018659456087332e-05,
+    "evictions_per_iter": 0.0008075000000000001,
+    "frac_iters_with_eviction": 0.00027499999999999996,
+    "mean_active": 8000.28285
+   },
+   "resume": {
+    "throughput_ratio": 0.9999879556589951,
+    "recompute_per_decoded": 1.9032227718743937e-05,
+    "evictions_per_iter": 0.0007574999999999999,
+    "frac_iters_with_eviction": 0.00026500000000000004,
+    "mean_active": 8000.281505
+   }
+  },
+  {
+   "kappa": 1.0,
+   "x_star_target": 40,
+   "critical_cv": 0.1849146342184395,
+   "cv": 0.4,
+   "restart": {
+    "throughput_ratio": 1.0000176553781475,
+    "recompute_per_decoded": 2.3820696474751755e-05,
+    "evictions_per_iter": 0.0009525,
+    "frac_iters_with_eviction": 0.000315,
+    "mean_active": 7997.302095
+   },
+   "resume": {
+    "throughput_ratio": 1.00002053037896,
+    "recompute_per_decoded": 2.0232631990685346e-05,
+    "evictions_per_iter": 0.0008049999999999999,
+    "frac_iters_with_eviction": 0.0002475,
+    "mean_active": 7997.300015
+   }
+  },
+  {
+   "kappa": 1.0,
+   "x_star_target": 40,
+   "critical_cv": 0.1849146342184395,
+   "cv": 0.5,
+   "restart": {
+    "throughput_ratio": 1.0000445418911408,
+    "recompute_per_decoded": 2.3395748552540437e-05,
+    "evictions_per_iter": 0.0009350000000000001,
+    "frac_iters_with_eviction": 0.00026999999999999995,
+    "mean_active": 7992.86253
+   },
+   "resume": {
+    "throughput_ratio": 1.0000458543911765,
+    "recompute_per_decoded": 2.458159976016414e-05,
+    "evictions_per_iter": 0.0009775,
+    "frac_iters_with_eviction": 0.0002975,
+    "mean_active": 7992.862705
+   }
+  },
+  {
+   "kappa": 1.0,
+   "x_star_target": 40,
+   "critical_cv": 0.1849146342184395,
+   "cv": 0.6,
+   "restart": {
+    "throughput_ratio": 0.9999732000020951,
+    "recompute_per_decoded": 2.4178043320828483e-05,
+    "evictions_per_iter": 0.0009649999999999999,
+    "frac_iters_with_eviction": 0.00027,
+    "mean_active": 7982.536605
+   },
+   "resume": {
+    "throughput_ratio": 0.9999713250022713,
+    "recompute_per_decoded": 2.4424586492641845e-05,
+    "evictions_per_iter": 0.0009699999999999999,
+    "frac_iters_with_eviction": 0.000315,
+    "mean_active": 7982.5358
+   }
+  },
+  {
+   "kappa": 1.0,
+   "x_star_target": 40,
+   "critical_cv": 0.1849146342184395,
+   "cv": 0.8,
+   "restart": {
+    "throughput_ratio": 1.0001057695829436,
+    "recompute_per_decoded": 2.9176606604631238e-05,
+    "evictions_per_iter": 0.0011675,
+    "frac_iters_with_eviction": 0.00039999999999999996,
+    "mean_active": 8003.452045
+   },
+   "resume": {
+    "throughput_ratio": 1.0001062695831295,
+    "recompute_per_decoded": 3.1704812594398216e-05,
+    "evictions_per_iter": 0.0012625,
+    "frac_iters_with_eviction": 0.000435,
+    "mean_active": 8003.45068
+   }
+  },
+  {
+   "kappa": 1.0,
+   "x_star_target": 40,
+   "critical_cv": 0.1849146342184395,
+   "cv": 1.0,
+   "restart": {
+    "throughput_ratio": 0.9997199242666114,
+    "recompute_per_decoded": 4.4682039273461074e-05,
+    "evictions_per_iter": 0.00179,
+    "frac_iters_with_eviction": 0.0006025,
+    "mean_active": 8010.913195
+   },
+   "resume": {
+    "throughput_ratio": 0.9997199242666114,
+    "recompute_per_decoded": 4.948969712233272e-05,
+    "evictions_per_iter": 0.0019725000000000003,
+    "frac_iters_with_eviction": 0.0006225,
+    "mean_active": 8010.91166
+   }
+  }
+ ]
+}

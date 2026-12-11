@@ -17,3 +17,8 @@ jobs:
       - name: Verification suite of the lower-bounds paper
         working-directory: code/kv-cache-lower-bounds
         run: python verify.py
+      - name: Verification suite of the output-lengths paper
+        working-directory: code/random-output-lengths
+        run: |
+          python -m pip install --quiet numpy scipy mpmath
+          python verify.py

@@ -1,0 +1,28 @@
+\begin{table}[tbp]
+\centering\small
+\caption{Simulated traces, $2\times10^5$ iterations, memory sized for $x^\star\approx4$ admissions per iteration (and $40$ for the batch traces, second block). Trace d is followed by its two stable controls of \cref{tab:capcontrols}; $\sigma$ is the ratio of the memory surplus to the noise of released memory defined in \cref{sec:sim}. Throughput relative to $x^\star$ under restart semantics; evictions per iteration under restart semantics; recomputed tokens per decoded token under resume semantics.}
+\label{tab:simtraces}
+\begin{tabular}{lrrrrr}
+\toprule
+Trace & $x^\star$ & $\sigma$ & Throughput & Evictions & Recompute \\
+\midrule
+Azure 2023 conversation & 4 & 1.32 & 0.9984 & 0.025 & 0.035 \\
+Azure 2023 code & 4 & 1.43 & 0.9931 & 0.001 & 0.021 \\
+BurstGPT ChatGPT & 4 & 1.07 & 0.9997 & 0.040 & 0.059 \\
+BurstGPT GPT-4 & 4 & 1.11 & 1.0032 & 0.074 & 0.060 \\
+Mooncake conversation & 4 & 1.20 & 1.0002 & 0.002 & 0.020 \\
+Mooncake tool and agent & 4 & 1.22 & 1.0043 & 0.002 & 0.024 \\
+ServeGen offline d & 4 & 0.08 & 0.9977 & 18.191 & 0.243 \\
+ServeGen offline d, without capped requests & 4 & 0.07 & 0.9978 & 18.392 & 0.235 \\
+ServeGen offline d, cap spread over the last tenth & 4 & 0.08 & 0.9985 & 17.679 & 0.238 \\
+ServeGen offline e & 4 & 1.99 & 0.9501 & 0.220 & 6.052 \\
+ServeGen offline f & 4 & 1.37 & 0.9877 & 0.357 & 0.191 \\
+\addlinespace
+ServeGen offline d & 40 & 0.24 & 0.9990 & 58.591 & 0.073 \\
+ServeGen offline d, without capped requests & 40 & 0.24 & 1.0001 & 46.972 & 0.060 \\
+ServeGen offline d, cap spread over the last tenth & 40 & 0.25 & 0.9996 & 44.609 & 0.060 \\
+ServeGen offline e & 40 & 6.29 & 0.9950 & 0.204 & 0.573 \\
+ServeGen offline f & 40 & 4.33 & 0.9918 & 2.305 & 0.105 \\
+\bottomrule
+\end{tabular}
+\end{table}

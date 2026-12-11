@@ -1,0 +1,17 @@
+\begin{table}[tbp]
+\centering\small
+\caption{Benchmark settings with uniform output lengths. Cycle: throughput of the maximal-eviction cycle relative to $x^\star$ when every request has the same lengths ($r=0$). $r^\star$: smallest range ratio at which the equilibrium is stable, rounded up to three decimals (stable there and at every larger ratio we tested), with the coefficient of variation it gives and the value predicted by the rule~\eqref{eq:rule}.}
+\label{tab:bench}
+\begin{tabular}{rrrrrrr}
+\toprule
+Input & Output & $\kappa$ & Cycle ($r=0$) & $r^\star$ & $\CV$ at $r^\star$ & Rule $r$ \\
+\midrule
+1024 & 128 & 8 & 0.945 & 0.126 & 0.077 & 0.134 \\
+2048 & 256 & 8 & 0.945 & 0.129 & 0.077 & 0.134 \\
+1024 & 1024 & 1 & 0.750 & 0.306 & 0.177 & 0.318 \\
+8192 & 1024 & 8 & 0.944 & 0.132 & 0.077 & 0.134 \\
+1024 & 2048 & 0.5 & 0.667 & 0.374 & 0.216 & 0.390 \\
+128 & 2048 & 0.0625 & 0.530 & 0.723 & 0.418 & 0.520 \\
+\bottomrule
+\end{tabular}
+\end{table}

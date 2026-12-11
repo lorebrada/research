@@ -1,0 +1,142 @@
+{
+ "100/400": {
+  "M": 200000,
+  "predicted_cycle_ratio": 0.601,
+  "restart": {
+   "iters": 200000,
+   "completions_per_iter": 1,
+   "evictions_per_iter": 4.96,
+   "admissions_per_iter": 5.96,
+   "lost_steps_per_iter": 403.2325,
+   "mean_used": 199952.003,
+   "sd_used": 30.967604,
+   "mean_active": 803.2325,
+   "frac_iters_with_eviction": 0.9975,
+   "recompute_tokens_per_iter": 496,
+   "mean_evicted_stage": 81.296875,
+   "throughput_ratio": 0.601,
+   "recompute_per_decoded": 0.6175048942865236
+  },
+  "resume": {
+   "iters": 200000,
+   "completions_per_iter": 1.663505,
+   "evictions_per_iter": 1.90616,
+   "admissions_per_iter": 3.57095,
+   "lost_steps_per_iter": 0,
+   "mean_used": 199898.592,
+   "sd_used": 70.7944241,
+   "mean_active": 665.244525,
+   "frac_iters_with_eviction": 0.526265,
+   "recompute_tokens_per_iter": 321.67389,
+   "mean_evicted_stage": 68.7549261,
+   "throughput_ratio": 0.999766505,
+   "recompute_per_decoded": 0.4835423335502085
+  },
+  "x_star": 1.663893510815308
+ },
+ "400/100": {
+  "M": 200000,
+  "predicted_cycle_ratio": 0.901,
+  "restart": {
+   "iters": 200000,
+   "completions_per_iter": 4,
+   "evictions_per_iter": 1.07,
+   "admissions_per_iter": 5.07,
+   "lost_steps_per_iter": 45.36,
+   "mean_used": 199803.23,
+   "sd_used": 115.568322,
+   "mean_active": 445.36,
+   "frac_iters_with_eviction": 0.98,
+   "recompute_tokens_per_iter": 428,
+   "mean_evicted_stage": 42.3925234,
+   "throughput_ratio": 0.901,
+   "recompute_per_decoded": 0.9610202981857373
+  },
+  "resume": {
+   "iters": 200000,
+   "completions_per_iter": 4.434625,
+   "evictions_per_iter": 0.55225,
+   "admissions_per_iter": 4.986875,
+   "lost_steps_per_iter": 0,
+   "mean_used": 199779.856,
+   "sd_used": 126.702458,
+   "mean_active": 443.4625,
+   "frac_iters_with_eviction": 0.510375,
+   "recompute_tokens_per_iter": 236.618375,
+   "mean_evicted_stage": 28.4624264,
+   "throughput_ratio": 0.9988992812499999,
+   "recompute_per_decoded": 0.5335702004115342
+  },
+  "x_star": 4.439511653718091
+ },
+ "1000/1000": {
+  "M": 200000,
+  "predicted_cycle_ratio": 0.75025,
+  "restart": {
+   "iters": 200000,
+   "completions_per_iter": 0.1,
+   "evictions_per_iter": 0.184,
+   "admissions_per_iter": 0.284,
+   "lost_steps_per_iter": 38.384,
+   "mean_used": 199555.883,
+   "sd_used": 285.287804,
+   "mean_active": 138.384,
+   "frac_iters_with_eviction": 0.184,
+   "recompute_tokens_per_iter": 184,
+   "mean_evicted_stage": 208.608696,
+   "throughput_ratio": 0.75025,
+   "recompute_per_decoded": 1.3296334836397272
+  },
+  "resume": {
+   "iters": 200000,
+   "completions_per_iter": 0.13283,
+   "evictions_per_iter": 0.09657,
+   "admissions_per_iter": 0.2294,
+   "lost_steps_per_iter": 0,
+   "mean_used": 199314.621,
+   "sd_used": 411.166942,
+   "mean_active": 132.83408,
+   "frac_iters_with_eviction": 0.09657,
+   "recompute_tokens_per_iter": 127.1676,
+   "mean_evicted_stage": 316.84374,
+   "throughput_ratio": 0.996557075,
+   "recompute_per_decoded": 0.9573416701497085
+  },
+  "x_star": 0.13328890369876709
+ },
+ "50/2000": {
+  "M": 200000,
+  "predicted_cycle_ratio": 0.5124390243902439,
+  "restart": {
+   "iters": 200000,
+   "completions_per_iter": 0.0485,
+   "evictions_per_iter": 4.72364,
+   "admissions_per_iter": 4.768085,
+   "lost_steps_per_iter": 279.392075,
+   "mean_used": 199975.838,
+   "sd_used": 14.7861946,
+   "mean_active": 376.59474,
+   "frac_iters_with_eviction": 0.999,
+   "recompute_tokens_per_iter": 236.182,
+   "mean_evicted_stage": 59.1476224,
+   "throughput_ratio": 0.5094925,
+   "recompute_per_decoded": 0.6271516166157817
+  },
+  "resume": {
+   "iters": 200000,
+   "completions_per_iter": 0.09489,
+   "evictions_per_iter": 0.6585,
+   "admissions_per_iter": 0.75304,
+   "lost_steps_per_iter": 0,
+   "mean_used": 199656.008,
+   "sd_used": 283.922876,
+   "mean_active": 189.84193,
+   "frac_iters_with_eviction": 0.32783,
+   "recompute_tokens_per_iter": 170.83769,
+   "mean_evicted_stage": 209.434609,
+   "throughput_ratio": 0.99681945,
+   "recompute_per_decoded": 0.8998944016213911
+  },
+  "x_star": 0.09519276534983341
+ }
+}

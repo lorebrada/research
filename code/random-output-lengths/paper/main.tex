@@ -1,0 +1,400 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1.05in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+\usepackage{enumitem}
+\usepackage[section]{placeins}
+\setlist{itemsep=2pt,topsep=4pt}
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.12}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{5}
+
+\input{numbers.tex}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\D}{\mathbb{D}}
+\newcommand{\cD}{\overline{\mathbb{D}}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\pbar}{\bar p}
+\newcommand{\CV}{\mathrm{CV}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\re}{\operatorname{Re}}
+\newcommand{\im}{\operatorname{Im}}
+
+\title{Random Output Lengths and the Stability of\\ Greedy KV-Cache Admission}
+\author{Lorenzo Bradanini \and Lorenzo Tettamanti}
+\date{11 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+When an LLM server admits requests until its key-value (KV) cache is full and evicts the least-progressed request on overflow, Ao, Dong, Luo and Simchi-Levi showed that fixed output lengths make the eviction-free operating point unstable, and that the server then settles into eviction cycles that can waste up to half of its throughput. They left open how random output lengths change this. We answer the question in their saturated fluid model, for any joint law of prompt length $P$ and output length $L$. The equilibrium is locally stable if and only if $G(w)=\sum_{s\ge0}\E[(P+1+s)\one\{L>s\}]\,w^s$ has no zero in the closed unit disk. Smooth randomness stabilizes: when the survival function of $L$ is completely monotone, as for geometric laws, their mixtures and power-law tails, the equilibrium is stable for every prompt law, and gamma, lognormal and Weibull laws with a coefficient of variation above about $0.3$ are stable even with empty prompts. Concentration destabilizes, in three ways. If $L$ is a fixed length plus an aperiodic jitter of variance $v$, the critical mean prompt is $\E[L]^3/(2\pi^2v)\,(1+o(1))$, and $\E[L]^3/(2\pi^2\Var L)-\E[L]/2$ is a good rule of thumb for spread proportional to the mean. If every length is even, no prompt is long enough. An atom at the largest length $d$, which is what an output cap creates, requires $\E[(P+d)\one\{L=d\}]<\E[P]+1$. Six public traces of interactive traffic (chat, code, agents) are stable by wide margins; the three offline batch traces of Alibaba's ServeGen are all unstable, through a fixed output length, an output cap and a narrow mode. A simulator of the finite system reproduces the throughput of the eviction cycle to four digits and shows that, when evicted requests keep their tokens, the cost of instability moves from lost throughput to recomputation. The proofs have not been refereed; every claim is checked by the code that accompanies the paper.
+\end{abstract}
+
+\section{Introduction}
+
+A transformer that generates text keeps the keys and values of every token it has seen in GPU memory, so the memory a request needs grows by one token at every decoding step. Serving engines such as vLLM~\cite{kwon2023pagedattention} and SGLang~\cite{zheng2024sglang} batch many requests and admit new ones as long as the KV cache has room for them; they do not reserve memory for tokens that have not been generated yet. When the cache overflows, the scheduler preempts a running request and puts it back in the queue.
+
+Ao, Dong, Luo and Simchi-Levi~\cite{ao2026service} turned this mechanism into a discrete dynamical system and found that it is unstable in a precise sense. In the saturated regime, where a backlog of requests is always waiting, greedy admission fills the cache exactly; one step later every surviving request has grown by a token, and if the requests that complete in that step free less memory than the survivors need, the youngest requests are evicted. With a single prompt length $l_0$ and a single output length $l_1$ they proved that the eviction-free fixed point is unstable and that almost every initial state is attracted to a \emph{maximal-eviction cycle} whose throughput is $(2l_0+l_1+1)/(2(l_0+l_1))$ times the eviction-free one, a loss that approaches one half when outputs are long compared with prompts. With two classes of requests they proved that the equilibrium is stable when the two output lengths are coprime and the prompts are long enough, and unstable when the lengths share a divisor; they computed how long the prompts must be, and extended the argument to many classes in an input-dominated limit. They also proposed two remedies, rate-limited admission and the mixing of request types.
+
+Their analysis assumes deterministic output lengths within each class, and they single out random output lengths as the natural next question~\cite[Section~7]{ao2026service}: random variation could desynchronize completions and damp the eviction cycles, or long-tailed outputs could create unexpected memory pressure, and an extension to random service horizons would clarify how output-length uncertainty shifts the stability boundary.
+
+This paper answers that question for their fluid model. Requests carry an arbitrary joint law of prompt length $P$ and output length $L$, unknown to the scheduler, and we ask when the eviction-free equilibrium is stable.
+
+\paragraph{Results.}
+\begin{enumerate}[leftmargin=*]
+\item \emph{An exact criterion} (\cref{thm:exact}). With $c_s=\E[(P+1+s)\one\{L>s\}]$, the expected memory that a request holds $s$ iterations after admission, the equilibrium is locally asymptotically stable if and only if $G(w)=\sum_s c_s w^s$ has no zero in the closed unit disk, and a zero inside the disk makes it unstable. The criterion covers laws with infinite support and finite second moment; for finitely many classes it is the characteristic polynomial of Ao et al.
+\item \emph{A geometric form} (\cref{prop:curve}). When prompts are independent of output lengths, stability depends on the prompts only through their mean $\pbar$: the equilibrium is stable if and only if $-(\pbar+1)$ lies outside the image of the closed disk under $R(w)=w/(1-w)-w\Phi'(w)/(1-\Phi(w))$, where $\Phi$ is the probability generating function of $L$. The critical mean prompt can be read off the curve $R(e^{i\theta})$.
+\item \emph{Long tails are harmless} (\cref{thm:cm}). If the survival function of $L$ is completely monotone, that is, $L$ is a mixture of geometric laws, the equilibrium is stable for every law of the prompts, including prompts that depend on the mixture component. This covers geometric outputs and power-law tails $\Prob(L>s)=(1+s/\beta)^{-\alpha}$ with $\alpha>2$.
+\item \emph{Atoms destabilize} (\cref{sec:atoms}). If $L$ is even almost surely, $G(-1)=-\E[L]/2$ whatever the prompts, so the equilibrium is unstable at every prompt length (\cref{thm:even}). If $L\le d$ with an atom at $d$, stability requires $\E[(P+d)\one\{L=d\}]<\E[P]+1$, and the reverse strict inequality proves instability (\cref{prop:cap}). A cap on output length creates such an atom, so cutting a harmless long tail can make the equilibrium unstable.
+\item \emph{Concentration has a sharp threshold} (\cref{thm:jitter}). If $L=\ell+J$ with a fixed aperiodic integer jitter $J$ of variance $v$, and the mean prompt is $c\,\E[L]^3$, the equilibrium is stable for all large $\ell$ when $c>1/(2\pi^2v)$ and unstable when $c<1/(2\pi^2v)$. For two consecutive output lengths this is the limit $\theta\to1$ of Proposition~4 of Ao et al.
+\item \emph{A rule of thumb for proportional spread} (\cref{sec:proportional}). For output lengths $\E[L]\cdot X$ with $X$ gamma, lognormal, Weibull or uniform, the computed critical ratio of mean prompt to mean output is close to $1/(2\pi^2\CV^2)-1/2$ when the coefficient of variation is small.
+\item \emph{Production traces and benchmarks} (\cref{sec:traces}). Six public traces of interactive traffic from Azure, BurstGPT and Mooncake are stable, with mean prompts \TrMarginMin\ to \TrMarginMax\ times the critical one. The three offline batch traces of ServeGen are unstable: one has a fixed output length, one an atom of \OffDCapShare\ of its requests at a $6144$-token cap, and one a narrow mode around $450$ tokens hidden in an overall coefficient of variation of $0.78$. Benchmark workloads with fixed output lengths, as produced by \texttt{vllm bench serve} with its default range ratio and \texttt{-{}-ignore-eos}, are unstable; we give the smallest range ratio that makes common settings stable.
+\item \emph{The finite stochastic system} (\cref{sec:sim}). A simulator with integer requests reproduces the throughput ratio of the maximal-eviction cycle, \SimFixedRestart\ against the predicted \SimFixedPred, and shows the transition from small to large throughput loss where the fluid criterion puts it. When evicted requests keep their tokens, as in vLLM's recompute preemption, throughput is preserved and the instability shows up as recomputed tokens.
+\end{enumerate}
+
+The answer to the question of Ao et al.\ is therefore that output-length randomness stabilizes greedy admission unless the law has a concentrated component: a narrow peak, an atom or a lattice. What matters is not the tail of the law but how close its characteristic function comes to one at some nonzero frequency. Along the way we found one small discrepancy with their numbers: for output lengths $2$ and $7$ with equal weights, the smallest stable prompt length is $18$, not $15$ (\cref{rem:twoseven}).
+
+\paragraph{What this is not.} Like Ao et al., we study the saturated fluid model, the regime where memory is the binding constraint and the queue never empties. We prove local stability, not convergence from every initial state, and we do not model the time a batch takes, prefill compute, or the recomputation that an eviction triggers; \cref{sec:sim} measures the last of these in simulation. The paper is written by two engineers outside academia with heavy help from an AI system, as \cref{sec:ai} explains.
+
+\section{Model}\label{sec:model}
+
+We use the model of Ao et al.~\cite[Section~2]{ao2026service} with random lengths. A GPU holds $M$ tokens of KV cache. A request with prompt length $P\in\{0,1,\dots\}$ and output length $L\in\{1,2,\dots\}$ occupies $P+1+j$ tokens at decoding stage $j\in\{0,\dots,L-1\}$: its prompt, the $j$ tokens generated so far and one token reserved for the next step. Requests are independent draws from a joint law of $(P,L)$; the scheduler sees neither $L$ nor the law. Each iteration has four steps:
+\begin{enumerate}[leftmargin=*]
+\item \emph{Execute.} Every active request advances one stage; a request at stage $L-1$ completes and frees its memory.
+\item \emph{Arrive.} New requests join the queue. In the saturated regime the queue never empties.
+\item \emph{Evict.} While memory exceeds $M$, the least-progressed requests are evicted (least-progressed first, LPF) and return to the queue.
+\item \emph{Admit.} Requests from the queue enter at stage $0$ while memory allows.
+\end{enumerate}
+
+\paragraph{Fluid model.} As in~\cite{ao2026service} we study the continuous-mass version, the limit of many small requests. Let $a_n\ge 0$ be the mass admitted at iteration $n$. Because lengths are independent of the admission decisions, the cohort admitted at iteration $n-s$ has, at iteration $n$, the composition of the law of $(P,L)$ conditioned on $L>s$, and holds $c_s a_{n-s}$ tokens, where
+\begin{equation}\label{eq:cs}
+c_s=\E\bigl[(P+1+s)\,\one\{L>s\}\bigr],\qquad s=0,1,2,\dots
+\end{equation}
+LPF eviction removes the youngest cohorts first and, within a cohort, a fixed fraction of every type, so it preserves cohort compositions; this is the cohort reduction of~\cite[Appendix~B.8.1]{ao2026service}, which for a law with finitely many types $(p_k,l_k)$ with probabilities $\pi_k$ gives exactly~\eqref{eq:cs}. In the saturated regime, an iteration without eviction ends with memory exactly full:
+\begin{equation}\label{eq:balance}
+\sum_{s\ge 0} c_s\,a_{n-s}=M .
+\end{equation}
+Before admission at iteration $n$ the memory in use is $\tilde M_n=\sum_{s\ge1}c_s a_{n-s}$; an eviction happens at iteration $n$ exactly when $\tilde M_n>M$, that is, when~\eqref{eq:balance} would require $a_n<0$.
+
+Let $g=\sum_{j<L}(P+1+j)=L(P+1)+L(L-1)/2$ be the memory-time a request uses over its life, so $\sum_s c_s=\E[g]$. If $\E[L^2+PL]<\infty$, the eviction-free equilibrium is $a_n\equiv x^\star=M/\E[g]$, which is also the throughput in completions per iteration.
+
+\begin{definition}\label{def:stab}
+An \emph{eviction-free history} is a bounded sequence $(a_m)_{m\le -1}$ of nonnegative numbers satisfying~\eqref{eq:balance} for every $m\le -1$. Its \emph{continuation} is the sequence $(a_n)_{n\ge 0}$ produced by the dynamics. The equilibrium is \emph{locally asymptotically stable} if there is $\delta>0$ such that every eviction-free history with $\sup_{m<0}|a_m-x^\star|<\delta$ has a continuation without evictions and with $a_n\to x^\star$. It is \emph{unstable} if for every $\delta>0$ some eviction-free history with $\sup_{m<0}|a_m-x^\star|<\delta$ has a continuation that evicts after finitely many iterations.
+\end{definition}
+
+We write $S(s)=\Prob(L>s)$, $T(w)=\sum_{s\ge 0}S(s)w^s$, $\Phi(w)=\E[w^L]$, $\pbar=\E[P]$, $m=\E[L]$ and $\D=\{|w|<1\}$. A law of $L$ is \emph{aperiodic} if the greatest common divisor of its support is $1$, and \emph{lattice with span $g\ge2$} otherwise.
+
+\section{An exact criterion}\label{sec:exact}
+
+\begin{theorem}[Exact local criterion]\label{thm:exact}
+Assume $\E[L^2+PL]<\infty$ and let $G(w)=\sum_{s\ge0}c_s w^s$, which converges absolutely on $\cD$.
+\begin{enumerate}[label=(\roman*)]
+\item If $G(w)\neq0$ for every $|w|\le 1$, the eviction-free equilibrium is locally asymptotically stable.
+\item If $G(w_0)=0$ for some $|w_0|<1$, it is unstable.
+\item If $G$ has zeros on the unit circle and none in $\D$, it is not asymptotically stable.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+As long as no eviction occurs, the continuation of a history is determined by~\eqref{eq:balance}: $a_n=(M-\sum_{s\ge1}c_sa_{n-s})/c_0$. Write $e_m=a_m-x^\star$. Then $\sum_{s\ge0}c_se_{m-s}=0$ for every $m$ at which~\eqref{eq:balance} holds, and the continuation is eviction-free exactly as long as the $a_n$ it produces are nonnegative. Since~\eqref{eq:balance} gives $c_0a_n\le M$, every eviction-free continuation also satisfies $a_n\le M/c_0$.
+
+(i) Split the recurrence at $n\ge0$ into the part that involves the continuation and the part that involves the history:
+\[
+\sum_{s=0}^{n}c_se_{n-s}=f_n,\qquad f_n:=-\sum_{s>n}c_se_{n-s}.
+\]
+If $\varepsilon=\sup_{m<0}|e_m|$, then $|f_n|\le\varepsilon\sum_{s>n}c_s$, so $f$ is bounded by $\varepsilon\,\E[g]$ and tends to $0$. The power series $G$ has absolutely summable coefficients and no zero on $\cD$. By Wiener's lemma for the Banach algebra $\ell^1(\mathbb Z_{\ge0})$, whose maximal ideal space is $\cD$~\cite{gelfand1964commutative}, its reciprocal $1/G(w)=\sum_kr_kw^k$ has $\sum_k|r_k|<\infty$. Hence $e_n=\sum_{k=0}^nr_kf_{n-k}$ for every $n\ge0$, so $|e_n|\le\|r\|_1\varepsilon\,\E[g]$, and $e_n\to0$ by dominated convergence, because each $f_{n-k}\to0$ and $|r_kf_{n-k}|\le|r_k|\varepsilon\E[g]$. Take $\delta=x^\star/(\|r\|_1\E[g])$. If $\varepsilon<\delta$, then $|e_n|<x^\star$, so $a_n>0$ for all $n$, the continuation never evicts, and $a_n\to x^\star$. (The same argument is the discrete Paley-Wiener theorem for Volterra difference equations of convolution type~\cite{elaydi2005introduction}.)
+
+(ii) $G$ has real coefficients, so $\overline{w_0}$ is also a zero; $G>0$ on $[0,1]$, so $w_0\notin[0,1)$. For $\varepsilon>0$ define $e_m=\varepsilon\,\re(w_0^{-m})$ for all $m\in\mathbb Z$. Then
+\[
+\sum_{s\ge0}c_se_{m-s}=\varepsilon\,\re\Bigl(w_0^{-m}\sum_{s\ge0}c_sw_0^{s}\Bigr)=\varepsilon\,\re\bigl(w_0^{-m}G(w_0)\bigr)=0,
+\]
+the series converging absolutely because $|w_0|<1$. For $m\le-1$, $|e_m|\le\varepsilon|w_0|^{|m|}\le\varepsilon$, so $a_m=x^\star+e_m$ is an eviction-free history within $\varepsilon$ of the equilibrium when $\varepsilon<x^\star$. Its continuation, as long as it is eviction-free, is the unique solution of the recurrence, namely $e_n=\varepsilon|w_0|^{-n}\cos(n\vartheta+\vartheta_0)$ for $n\ge0$, with $w_0^{-1}=|w_0|^{-1}e^{i\vartheta}$. The sequence $\cos(n\vartheta+\vartheta_0)$ does not tend to $0$, so $e_n$ is unbounded; but an eviction-free continuation satisfies $-x^\star\le e_n\le M/c_0-x^\star$. Hence an eviction occurs after finitely many iterations.
+
+(iii) If $|w_0|=1$ and $G(w_0)=0$, the same construction gives eviction-free continuations $e_n=\varepsilon\cos(n\vartheta+\vartheta_0)$ that stay within $\varepsilon$ of the equilibrium and do not converge to it.
+\end{proof}
+
+\begin{corollary}[Finite support]\label{cor:finite}
+If $L\le d$ almost surely and $\Prob(L=d)>0$, then $G$ is a polynomial of degree $d-1$ and the equilibrium is locally asymptotically stable if and only if every root of $F(z)=z^{d-1}G(1/z)=\sum_{s=0}^{d-1}c_sz^{d-1-s}$ lies in the open unit disk.
+\end{corollary}
+
+For finitely many classes with a common prompt length this is the characteristic polynomial~(10) of~\cite{ao2026service}, and \cref{thm:exact} shows that the linearization they analyze decides stability for arbitrary laws, including laws with infinite support. In the eviction-free regime the dynamics are affine, so \cref{thm:exact} is exact rather than a first-order approximation. Near an unstable equilibrium the trajectory leaves the eviction-free region; what it does afterwards is outside the theorem.
+
+\begin{remark}[Output lengths 2 and 7]\label{rem:twoseven}
+For two classes with output lengths $2$ and $7$, equal weights and a common prompt length $l_0$, the exact Schur-Cohn test in rational arithmetic shows that $F$ is stable for $l_0\ge18$ and unstable for $l_0\le17$; in 60-digit arithmetic the spectral radius is \TwoSevenRhoSeventeen\ at $l_0=17$ and \TwoSevenRhoEighteen\ at $l_0=18$. The caption of Figure~3 of~\cite{ao2026service} gives $l_0\ge15$. Their Examples~4 and~5 (spectral radii \ExFourRho\ and \ExFiveRho) and the thresholds $2$, $10$ and $7$ for the pairs $(2,3)$, $(3,5)$ and $(2,5)$ agree with our code.
+\end{remark}
+
+\section{Prompts independent of the output length}\label{sec:indep}
+
+When $P$ is independent of $L$, $c_s=(\pbar+1+s)S(s)$ and
+\begin{equation}\label{eq:GT}
+G(w)=(\pbar+1)\,T(w)+w\,T'(w).
+\end{equation}
+In particular stability depends on the law of the prompts only through their mean.
+
+\begin{proposition}[Boundary curve]\label{prop:curve}
+Let $P$ be independent of $L$, with $L$ aperiodic and $\E[L^2]<\infty$. Then $T$ has no zero on $\cD$, the function
+\begin{equation}\label{eq:R}
+R(w)=\frac{wT'(w)}{T(w)}=\frac{w}{1-w}-\frac{w\Phi'(w)}{1-\Phi(w)}
+\end{equation}
+is continuous on $\cD$ and analytic in $\D$, and the equilibrium is locally asymptotically stable if and only if $R(w)\ne-(\pbar+1)$ for all $w\in\cD$. Moreover, on the unit circle $\re R(e^{i\theta})=-\tfrac12-Q(\theta)$ with
+\begin{equation}\label{eq:Q}
+Q(\theta)=\re\frac{\E[L\,e^{i\theta L}]}{1-\E[e^{i\theta L}]},
+\end{equation}
+and the equilibrium is stable whenever $\pbar+\tfrac12>\sup_{\theta}Q(\theta)$.
+\end{proposition}
+
+\begin{proof}
+$T(1)=\E[L]>0$. For $w\ne1$, $(1-w)T(w)=1-\Phi(w)$. If $|w|<1$ then $|\Phi(w)|\le\E|w|^L<1$. If $|w|=1$ and $w\ne1$, then $\Phi(w)=1$ would require $w^l=1$ for every $l$ in the support of $L$, so $w$ would be a root of unity of order dividing every such $l$, which is impossible when the support has greatest common divisor $1$. So $T$ has no zero on $\cD$. Since $\E[L^2]<\infty$, $T'$ has absolutely summable coefficients and $R$ is continuous on $\cD$. By~\eqref{eq:GT}, $G=T\,(\pbar+1+R)$, and the first claim follows from \cref{thm:exact}. Differentiating $(1-w)T=1-\Phi$ gives $(1-w)T'=T-\Phi'$, hence $wT'/T=w/(1-w)-w\Phi'/((1-w)T)$, which is~\eqref{eq:R}. On the circle, $e^{i\theta}/(1-e^{i\theta})=-\tfrac12+\tfrac i2\cot(\theta/2)$, which gives the formula for $\re R$. Finally $\re R$ is harmonic in $\D$ and continuous on $\cD$, so its minimum over $\cD$ is attained on the circle; if $\pbar+\tfrac12>\sup Q$ then $\re R>-(\pbar+1)$ on all of $\cD$.
+\end{proof}
+
+The curve $\theta\mapsto R(e^{i\theta})$ is symmetric about the real axis. If it crosses the negative real axis at $-t$, then $G$ has a zero on the circle when $\pbar+1=t$; by the argument principle, the number of zeros of $G$ in $\D$ is the winding number of the curve around $-(\pbar+1)$, which vanishes when $\pbar+1$ exceeds the largest crossing $t^\star$. So every $\pbar>p^\star:=t^\star-1$ is stable, and prompts slightly below $p^\star$ are unstable. Whether all prompts below $p^\star$ are unstable, so that the stable prompts form a half-line, we do not prove; Ao et al.\ prove such a no-stable-islands property for two classes~\cite[Appendix~B]{ao2026service}. We tested \NoIslandLaws\ random aperiodic laws whose threshold lies below $400$, deciding stability at every integer prompt from $0$ to $400$. None had a stable prompt below an unstable one, and the crossing rule predicted the smallest stable prompt in \CrossAgree\ of them; in the remaining \CrossTies\ the critical prompt is an integer, so the equilibrium sits exactly on the boundary there.
+
+For laws concentrated near their mean, $Q$ has its largest peak near $\theta=2\pi/m$: there $\E[e^{i\theta L}]$ is close to one in modulus, $1-\E[e^{i\theta L}]$ is small and $Q$ is large. Ao et al.\ describe the same phenomenon as synchronization of completions; in our terms, the stability of greedy admission is decided by the secondary peaks of the characteristic function of the output length.
+
+\section{Long tails are harmless}\label{sec:cm}
+
+A sequence $u_s$ is completely monotone if all its iterated differences alternate in sign, $(-\Delta)^ku_s\ge0$. By Hausdorff's theorem~\cite{widder1941laplace} a survival function $S$ is completely monotone if and only if $S(s)=\int_{[0,1)}q^s\,\nu(dq)$ for a probability measure $\nu$, that is, if $L$ is a mixture of geometric laws $\Prob(L>s\mid q)=q^s$.
+
+\begin{theorem}[Completely monotone outputs]\label{thm:cm}
+Suppose $\E[L^2+PL]<\infty$ and that, for almost every prompt value $p$, the conditional survival function $s\mapsto\Prob(L>s\mid P=p)$ is completely monotone. Then $G$ has no zero on $\cD$, and the eviction-free equilibrium is locally asymptotically stable. In particular this holds for every prompt law independent of $L$ when $L$ is geometric, a finite or infinite mixture of geometric laws, or has survival function $(1+s/\beta)^{-\alpha}$ with $\alpha>2$.
+\end{theorem}
+
+\begin{proof}
+Write $\Prob(L>s\mid P=p)=\int q^s\,\nu_p(dq)$ and let $\mu$ be the law of $P$. Then $c_s=\int\!\!\int(p+1+s)q^s\,\nu_p(dq)\,\mu(dp)$ and, summing the series inside the integral (Tonelli justifies the exchange, since $\sum_s(p+1+s)q^s\le(p+1)/(1-q)+1/(1-q)^2$ is integrable by $\E[L^2+PL]<\infty$),
+\[
+G(w)=\iint\Bigl(\frac{p+1}{1-qw}+\frac{qw}{(1-qw)^2}\Bigr)\nu_p(dq)\,\mu(dp)=\iint\Bigl(\frac{p}{1-qw}+\frac{1}{(1-qw)^2}\Bigr)\nu_p(dq)\,\mu(dp).
+\]
+At $w=1$, $G(1)=\E[g]>0$. Fix $w\in\cD$ with $w\ne1$. Then $\re(1-w)=1-\re w>0$, so $\vartheta=\arg(1-w)$ satisfies $|\vartheta|<\pi/2$. For $q\in[0,1)$, $1-qw=(1-q)\cdot1+q\cdot(1-w)$ lies on the segment from $1$ to $1-w$, so $\arg(1-qw)$ lies between $0$ and $\vartheta$. Hence $1/(1-qw)$ has argument between $0$ and $-\vartheta$, and $1/(1-qw)^2$ has argument between $0$ and $-2\vartheta$. All these numbers lie in the closed sector $\Sigma$ of directions between $0$ and $-2\vartheta$, whose opening $2|\vartheta|$ is less than $\pi$. For every $z\in\Sigma$, $\re(z\,e^{i\vartheta})\ge|z|\cos\vartheta$. The integrand is a nonzero element of $\Sigma$ (its second term never vanishes), so
+\[
+\re\bigl(G(w)\,e^{i\vartheta}\bigr)\ge\cos\vartheta\iint\Bigl|\frac{p}{1-qw}+\frac{1}{(1-qw)^2}\Bigr|\nu_p(dq)\,\mu(dp)>0,
+\]
+and $G(w)\ne0$. The examples are completely monotone: geometric laws trivially, mixtures by linearity, and $(1+s/\beta)^{-\alpha}=\Gamma(\alpha)^{-1}\int_0^\infty t^{\alpha-1}e^{-t}\,(e^{-t/\beta})^s\,dt$; $\alpha>2$ gives $\E[L^2]<\infty$.
+\end{proof}
+
+The theorem settles the worry about long tails. A heavy tail lowers the equilibrium throughput $x^\star=M/\E[g]$, because a long request holds memory for a long time, and the equilibrium does not exist when $\E[L^2]=\infty$; but as long as it exists, a decreasing-hazard tail of this kind cannot make it unstable. Complete monotonicity is sufficient, not necessary: \cref{tab:families} shows gamma, lognormal and Weibull laws that are stable with empty prompts although they are not mixtures of geometric laws.
+
+\section{Atoms: lattices and caps}\label{sec:atoms}
+
+\begin{theorem}[Even output lengths]\label{thm:even}
+If $L$ is even almost surely and $\E[L^2+PL]<\infty$, then for every joint law of $(P,L)$
+\[
+G(-1)=-\tfrac12\E[L]<0<\E[P]+1=G(0),
+\]
+so $G$ has a zero in $(-1,0)$ and the eviction-free equilibrium is unstable, whatever the prompt lengths.
+\end{theorem}
+
+\begin{proof}
+$G(-1)=\E\bigl[\sum_{s<L}(-1)^s(P+1+s)\bigr]$. For even $L$, $\sum_{s<L}(-1)^s=0$ and $\sum_{s<L}(-1)^ss=-L/2$, since the $L/2$ pairs $(2k,2k+1)$ each contribute $-1$. $G$ is real and continuous on $[-1,0]$, and \cref{thm:exact}(ii) applies.
+\end{proof}
+
+For the homogeneous case $L\equiv l_1$ with $l_1$ even this recovers part of Theorem~2 of~\cite{ao2026service}, and for even spans it extends their instability result for lattice laws from long prompts to all prompts. For lattice laws with an odd span we have no proof, but among \OddTested\ random laws with spans $3$, $5$ and $7$, tested at prompt lengths from $0$ to $300$, none was stable. Ao et al.\ prove instability for every span when prompts are long enough~\cite[Theorem~3 and Appendix~B.8.4]{ao2026service}.
+
+A lattice is one way for the characteristic function of $L$ to return to one. An atom is another: a single length that carries positive mass keeps $|\E[e^{i\theta L}]|$ away from zero at every frequency. The atom that matters most in practice sits at the top of the support.
+
+\begin{proposition}[An atom at the largest length]\label{prop:cap}
+Suppose $L\le d$ almost surely, $d\ge2$ and $\Prob(L=d)>0$. If the eviction-free equilibrium is locally asymptotically stable, then
+\begin{equation}\label{eq:cap}
+\E\bigl[(P+d)\,\one\{L=d\}\bigr]<\E[P]+1 .
+\end{equation}
+If $\E[(P+d)\one\{L=d\}]>\E[P]+1$, the equilibrium is unstable. In particular, with prompts independent of $L$ and $\alpha=\Prob(L=d)$, it is unstable whenever $\pbar<(\alpha d-1)/(1-\alpha)$.
+\end{proposition}
+
+\begin{proof}
+By \cref{cor:finite}, stability requires the $d-1$ roots of $F(z)=\sum_{s=0}^{d-1}c_sz^{d-1-s}$ to lie in the open unit disk, so the modulus of their product, $c_{d-1}/c_0$, must be less than one. Here $c_0=\E[P]+1$ and $c_{d-1}=\E[(P+d)\one\{L>d-1\}]=\E[(P+d)\one\{L=d\}]$. If $c_{d-1}>c_0$, some root has modulus larger than one, so $G$ has a zero $1/z$ in $\D$ and \cref{thm:exact}(ii) applies. With independent prompts $c_{d-1}=\alpha(\pbar+d)$, and $\alpha(\pbar+d)>\pbar+1$ is the stated inequality.
+\end{proof}
+
+The ratio $c_{d-1}/c_0$ has a direct meaning. The eviction-free dynamics $e_n=-c_0^{-1}\sum_{s\ge1}c_se_{n-s}$ form a linear map on the last $d-1$ admissions whose determinant is $\pm c_{d-1}/c_0$: each iteration multiplies volumes in that space by $c_{d-1}/c_0$, and a map that expands volume cannot be stable. In terms of requests, the ones that reach the top length complete together, exactly $d$ iterations after their admission; the memory they release is refilled at once by new admissions, a fraction of which will again complete together $d$ iterations later. Condition~\eqref{eq:cap} says that this echo must release less memory than the newly admitted requests take at their first step.
+
+For a fixed length $L\equiv l_1\ge2$ the ratio is $(l_0+l_1)/(l_0+1)>1$, which is the instability of the fixed point in Theorem~2 of~\cite{ao2026service}; the product of the roots also appears in their Figure~6. The proposition matters most for output caps. Servers stop generation at a maximum number of tokens, and the requests that reach the limit form an atom at $d$ of mass $\alpha=\Prob(L_{\text{uncapped}}\ge d)$. For a geometric law of mean $\mu$ capped at $d$, $\alpha=(1-1/\mu)^{d-1}\approx e^{-d/\mu}$, so stability requires $\pbar\gtrsim d/(e^{d/\mu}-1)$: about $0.58\mu$ for a cap at the mean and $0.16\mu$ for a cap at three times the mean. By \cref{thm:cm} the uncapped geometric law is stable for every prompt; capping it can make it unstable. \Cref{tab:caps} compares the necessary condition with the exact critical prompt for $\mu=200$: at every cap in the table the two differ by less than half a token, so for this law the necessary condition is essentially the whole answer.
+
+\input{table_caps.tex}
+
+\section{Concentrated lengths: a sharp threshold}\label{sec:jitter}
+
+The cleanest case of concentration is an output length that is a fixed number plus a small integer jitter.
+
+\begin{theorem}[Jittered output lengths]\label{thm:jitter}
+Let $J$ be an integer random variable with finite support, variance $v>0$, and aperiodic in the sense that the differences $j-j'$ of points of its support have greatest common divisor $1$. For integers $\ell$ let $L=\ell+J$, $m=\E[L]$, and let the prompts be independent of $L$ with mean $\pbar=c\,m^3$ for a fixed $c>0$.
+\begin{enumerate}[label=(\alph*)]
+\item If $c>1/(2\pi^2v)$, the eviction-free equilibrium is locally asymptotically stable for all sufficiently large $\ell$.
+\item If $c<1/(2\pi^2v)$, it is unstable for all sufficiently large $\ell$.
+\end{enumerate}
+\end{theorem}
+
+In words: the critical mean prompt is $m^3/(2\pi^2v)\,(1+o(1))$. The proof, in \cref{app:jitter}, uses \cref{prop:curve} for (a), bounding $Q(\theta)$ separately near the resonances $\theta\approx2\pi n/m$, where the peak is $m^3/(2\pi^2n^2v)(1+O(1/m))$, and elsewhere, where $Q=O(m)$ or is a small multiple of $m^3$. For (b) it rescales $w=\exp(i(2\pi+\zeta/m^2)/m)$ and shows by Rouch\'e's theorem that $G$ has a zero with $\im\zeta>0$, hence inside the disk, near the zero $\zeta_0=i(1/c-2\pi^2v)$ of the limiting function $c(2\pi^2v-i\zeta)-1$.
+
+\begin{corollary}[Two consecutive lengths]\label{cor:consec}
+If $L\in\{\ell,\ell+1\}$ with probabilities $p$ and $1-p$, the critical mean prompt is $\ell^3/(2\pi^2p(1-p))\,(1+o(1))$.
+\end{corollary}
+
+This is Proposition~4 of~\cite{ao2026service} in the limit $\theta=l_{1,1}/l_{1,2}\to1$, where their prefactor $((1-p)+p\theta)^3/(2\pi^2p(1-p))$ tends to $1/(2\pi^2p(1-p))$. \Cref{thm:jitter} says that the cubic growth they found is not specific to two classes: any concentrated law needs prompts of order $\E[L]^3/\Var(L)$.
+
+\Cref{tab:jitter} compares exact thresholds, computed from the boundary curve, with $m^3/(2\pi^2v)$. The ratio is within \JitterMaxDevHundred\ of one at $\ell=100$ for all six jitter laws and within \JitterMaxDevEightHundred\ at $\ell=800$, and the dominant crossing sits at $\theta m/(2\pi)=1.000$ in every case. For nine entries the exact Schur-Cohn test in rational arithmetic confirms that the smallest stable integer prompt is $\lfloor p^\star\rfloor+1$.
+
+\input{table_jitter.tex}
+
+\section{Proportional spread: a rule of thumb}\label{sec:proportional}
+
+Real output lengths are not a fixed number plus a jitter of a few tokens; their spread grows with their mean. Let $L\approx m\,X$ with $X$ a positive random variable of mean $1$, and let the mean prompt be $\pbar=\kappa m$. As $m\to\infty$ with the law of $X$ fixed, the boundary curve of \cref{prop:curve} converges, after the change of variable $\theta=\omega/m$, to
+\begin{equation}\label{eq:rho}
+\rho(i\omega)=-\frac{\phi'(i\omega)}{1-\phi(i\omega)}-\frac{1}{i\omega},\qquad \phi(\sigma)=\E[e^{-\sigma X}],
+\end{equation}
+and the critical ratio $\kappa^\star(X)$ is the largest crossing of this curve with the positive real axis. We have not proved this limit, but \cref{tab:families} shows that the discrete thresholds at $m=250$ and $m=1000$ agree to within \FamScaleAbs\ for every law with $\kappa^\star<1$ and to within \FamScaleRel\ for every law with $\kappa^\star\ge1$.
+
+For a law concentrated near $1$ the first resonance dominates as in \cref{thm:jitter}. Write $\eta=-\log|\phi(2\pi i)|$ for the damping of that resonance. If the curve crossed the axis exactly at $\omega=2\pi$ and $\phi(2\pi i)$ were real, the crossing would be at $|\phi|/(1-|\phi|)=1/(e^\eta-1)=1/\eta-\tfrac12+O(\eta)$, and for scale families $\eta=2\pi^2\CV^2+O(\CV^4)$. This suggests
+\begin{equation}\label{eq:rule}
+\kappa^\star\approx\frac{1}{2\pi^2\,\CV^2}-\frac12,\qquad\text{equivalently}\qquad p^\star\approx\frac{\E[L]^3}{2\pi^2\Var(L)}-\frac{\E[L]}{2}.
+\end{equation}
+In the jitter regime of \cref{thm:jitter}, $\Var(L)=v$ is fixed and~\eqref{eq:rule} is the theorem's threshold; in the proportional regime it is an approximation whose accuracy \cref{tab:families} measures. For gamma and lognormal laws the rule is within \RuleErrGL\ of the computed threshold whenever $\kappa^\star\ge1/2$. Weibull and uniform laws converge more slowly, with errors up to \RuleErrWU\ at $\kappa^\star\ge 1/2$; for all four families the rule is within \RuleErrAllFour\ once $\kappa^\star\ge4$. Gamma, lognormal and Weibull laws are stable with empty prompts once $\CV$ exceeds \CVBroadGamma, \CVBroadLognormal\ and \CVBroadWeibull\ respectively. Uniform laws are not: their characteristic function decays only like $1/\omega$ and keeps secondary peaks at higher harmonics, so the crossing moves to $\omega\approx3\pi,4\pi,\dots$ as the spread grows (\cref{tab:families}, last column), and a uniform law needs nearly its full width, $\CV\approx0.58$, before empty prompts are stable. For the same reason the overall coefficient of variation says little about a law with a narrow mode and a long tail, a case that \cref{sec:traces} meets in practice.
+
+\input{table_families.tex}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\linewidth]{fig_phase.pdf}
+\caption{Critical ratio $\kappa^\star$ of mean prompt to mean output for four families of output-length laws with mean $1000$ tokens, against their coefficient of variation; the equilibrium is stable above a curve and unstable below it. The dashed curve is the rule~\eqref{eq:rule}. Fixed output lengths ($\CV=0$) are unstable for every $\kappa$.}
+\label{fig:phase}
+\end{figure}
+
+\section{Production traces and benchmark workloads}\label{sec:traces}
+
+\Cref{tab:traces} and \cref{fig:traces} apply the criterion to nine public traces: the Azure LLM inference traces of 2023 for conversation and code~\cite{patel2024splitwise}, the ChatGPT and GPT-4 records of BurstGPT~\cite{wang2025burstgpt}, the conversation and tool-agent traces of Mooncake~\cite{qin2025mooncake}, and the three offline batch traces of ServeGen~\cite{xiang2026servegen}. For each trace we count the zeros of $G$ in the disk for its empirical joint law of prompt and output, by the argument principle with a Taylor bound on every arc of the circle, so that the count is certified rather than estimated. We also compute the critical mean prompt $p^\star$ of its empirical output law, as if prompts were independent of outputs, and the period $2\pi/\theta^\star$ of the resonance that sets it.
+
+An empirical law of $n$ requests is a sum of atoms of mass $1/n$, and its characteristic function carries sampling noise of size about $n^{-1/2}$ at every frequency. A resonance with a period of two or three tokens is that noise, not a property of the workload. We therefore also report $p^\star$ after smoothing the output law with a Gaussian kernel of width two tokens, which removes such resonances and keeps features wider than a few tokens.
+
+\input{table_traces.tex}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\linewidth]{fig_traces.pdf}
+\caption{Mean prompt of each trace against the critical mean prompt of its empirical output-length law. Above the diagonal the law with independent prompts is stable. Circles: stable for the joint law of prompt and output; triangles: unstable. Trace e has a single output length and an infinite critical prompt.}
+\label{fig:traces}
+\end{figure}
+
+\paragraph{Interactive traffic.} The six interactive traces are stable for their joint laws, with mean prompts \TrMarginMin\ to \TrMarginMax\ times their critical prompts. In four of them the critical prompt comes from a resonance with a period of two or three tokens, which is sampling noise; smoothing removes it or shrinks it to a few tokens. Two have real resonances: the Azure conversation trace has a cluster of outputs around $400$ tokens (period \AzConvPeriod\ tokens) and the GPT-4 records of BurstGPT one with period \GptFourPeriod\ tokens; both still need only about $95$ prompt tokens, against mean prompts of $1155$ and $661$.
+
+\paragraph{Offline batch jobs.} All three ServeGen batch traces are unstable, for three different reasons.
+\begin{itemize}[leftmargin=*]
+\item \emph{A fixed length (trace e).} Every output has exactly five tokens, so the law is a single point and the equilibrium is unstable at every prompt length. With prompts of \OffEPrompt\ tokens on average, the maximal-eviction cycle of Ao et al.\ would cost about \OffEMaxLoss\ of throughput.
+\item \emph{A cap (trace d).} \OffDCapShare\ of the requests stop at exactly $6144$ tokens, the job's limit, and these requests have long prompts, \OffDPromptAtCap\ tokens on average against \OffDPrompt\ overall. Then $c_{d-1}/c_0=\OffDCapRatio$, so \cref{prop:cap} proves instability, and in fact \OffDZeros\ of the $6143$ zeros of $G$ lie inside the disk. Without the capped requests the joint law has no zero in the closed disk, and spreading the cap uniformly over the last tenth of the range, as a randomized limit would, also gives a stable law (\cref{tab:capcontrols}). The instability is weak: the zero of $G$ closest to the origin has modulus $1-\OffDInnermost$, so the fastest unstable mode grows by only \OffDGrowthPerThousand\ per thousand iterations.
+\item \emph{A narrow mode (trace f).} The overall coefficient of variation of the outputs is $0.78$, but \OffFCoreShare\ of them lie between $380$ and $520$ tokens, with mean \OffFCoreMean\ and standard deviation \OffFCoreSd. The resonance of this core, with period \OffFPeriod\ tokens, sets $p^\star=\OffFPstar$, above the mean prompt of \OffFPrompt; $G$ has a pair of zeros inside the disk.
+\end{itemize}
+
+\input{table_capcontrols.tex}
+
+\paragraph{Length histograms.} ServeGen also publishes per-window histograms of input and output lengths for DeepSeek-R1 reasoning traffic and for a large chat model, without the joint law. With prompts independent of outputs, every window with more than a thousand requests is stable; the reasoning windows have the smallest margins we found in interactive traffic, mean prompts of about $170$ tokens against critical prompts of \ROneCritRange\ after smoothing, because their outputs are long. One reasoning window holds only about $113$ requests and comes out unstable, but at that size the verdict reflects sampling noise.
+
+\paragraph{Benchmarks.} Synthetic benchmark workloads are different. \texttt{vllm bench serve}~\cite{vllmbench} uses by default a random dataset with $1024$ input and $128$ output tokens and a range ratio of $0$, so every request has the same lengths; with \texttt{-{}-ignore-eos} the outputs are exactly $128$ tokens long, which is the homogeneous case of~\cite{ao2026service}. A range ratio $r>0$ draws output lengths uniformly from about $[(1-r)\ell,(1+r)\ell]$, a uniform law with $\CV=r/\sqrt3$. \Cref{tab:bench} gives, for common settings, the throughput of the maximal-eviction cycle at $r=0$ and the smallest range ratio that makes the equilibrium stable, for lengths uniform on the integers from $\lfloor(1-r)\ell\rfloor$ to $\lfloor(1+r)\ell\rfloor$. One token more or less at an end of the range can flip the verdict near a threshold: at $1024$ input and $1024$ output tokens, lengths \BenchEndsUnstable\ are unstable ($p^\star\approx\BenchEndsPUnstable$) and lengths \BenchEndsStable\ are stable ($p^\star\approx\BenchEndsPStable$). The thresholds are therefore accurate to about $1/\ell$, and a benchmark that rounds the range differently should be checked directly.
+
+\input{table_bench.tex}
+
+\section{The finite stochastic system}\label{sec:sim}
+
+The fluid model is a limit; real servers admit a few requests per iteration. We simulated the stochastic system of \cref{sec:model} with integer requests: memory $M$ tokens, an infinite backlog of independent requests, FCFS admission without skipping, and LPF eviction with ties broken in favor of keeping the earlier admission. Evicted requests go to the front of the queue. We implemented two eviction semantics: \emph{restart}, in which an evicted request loses its generated tokens and starts over, as in~\cite{ao2026service}; and \emph{resume}, in which it keeps them and is readmitted at its stage with footprint $P+1+j$, as vLLM's recompute preemption does. Under resume semantics no decoding work is lost, so we report the tokens that readmission has to recompute, $P+j$ per eviction. The simulator is \SimLines\ lines of C; every run is $2\times10^5$ iterations after a burn-in of $5\times10^4$.
+
+\paragraph{The cycle of Ao et al.} With $l_0=100$, $l_1=400$ and $M=2\times10^5$, restart semantics give a throughput of \SimFixedRestart\ times $x^\star$; the maximal-eviction cycle predicts $(2l_0+l_1+1)/(2(l_0+l_1))=\SimFixedPred$. Under resume semantics the same workload keeps \SimFixedResume\ of $x^\star$ but recomputes \SimFixedRecompute\ tokens per decoded token.
+
+\paragraph{The transition.} \Cref{fig:sweep} varies the coefficient of variation of gamma-distributed output lengths at fixed mean prompt ratio $\kappa$. Under restart semantics the throughput loss falls to a fraction of a percent where the fluid criterion predicts stability and grows quickly below the predicted critical $\CV$; under resume semantics the recomputation follows the same pattern. Because only a few requests are admitted per iteration, evictions occur in every regime: the memory released in an iteration is random, and a large release followed by a small one overflows the cache. With ten times more admissions per iteration these evictions almost disappear on the stable side, to at most \SimSweepFortyStableEvictMax\ per iteration at $\kappa=1$, while on the unstable side the throughput changes by at most \SimSweepFortyThrDiffMax. What the fluid criterion separates is whether evictions stay small and uncorrelated or lock into the synchronized cycles that cost throughput.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\linewidth]{fig_sweep.pdf}
+\caption{Simulated throughput under restart semantics (left) and recomputed tokens per decoded token under resume semantics (right), for gamma output lengths of mean $200$ and varying coefficient of variation, at three ratios $\kappa$ of prompt to mean output. Vertical lines: the critical $\CV$ from the fluid criterion. \SimSweepCaption}
+\label{fig:sweep}
+\end{figure}
+
+\paragraph{Traces.} \Cref{tab:simtraces} replays the nine traces, resampled with replacement, with memory sized for about four admissions per iteration, and the three batch traces again with ten times the memory. The interactive traces lose no measurable throughput and recompute \SimInteractiveRecompute\ of their decoded tokens under resume semantics. Of the unstable batch traces, trace f loses \SimOffFLoss\ of its throughput under restart semantics and recomputes \SimOffFRecompute; trace e loses \SimOffELoss, and because its outputs are five tokens long, every eviction costs more recomputed prompt than the request will ever decode. With ten times the memory these losses fall to \SimOffFLossForty\ and \SimOffELossForty.
+
+\paragraph{Trace d and the noise of released memory.} Evictions in the finite system have a second source, which the fluid model does not see. After greedy admission the cache is full. In the next iteration the running requests grow by about $x^\star(\E[L]-1)$ tokens while completions release on average $x^\star\E[P+L]$, so on average $x^\star(\E[P]+1)$ tokens are free for the next admissions, and an eviction occurs whenever the released memory falls short of the growth. With roughly Poisson completions the released memory fluctuates by about $\sqrt{x^\star\E[(P+L)^2]}$, so the ratio
+\[
+\sigma=\frac{\sqrt{x^\star}\,(\E[P]+1)}{\sqrt{\E[(P+L)^2]}}
+\]
+measures how rare such iterations are. At $x^\star\approx4$ it is \SimInteractiveSlack\ for the interactive traces, but \SimDSlackFour\ for trace d, whose prompts are short and whose outputs are long and variable. Trace d therefore evicts \SimDEvictFour\ times per iteration, as often as its two stable controls of \cref{tab:capcontrols} (\SimDSpreadEvictFour\ with the cap spread over the last tenth, \SimDWithoutEvictFour\ without capped requests); because LPF evicts the requests admitted last, almost no work is lost. With ten times the memory $\sigma$ grows to \SimDSlackForty\ and the cap becomes visible: trace d evicts \SimDEvictForty\ times per iteration and recomputes \SimDRecForty\ tokens per decoded token, against \SimDSpreadEvictForty\ and \SimDSpreadRecForty\ for the spread control and \SimDWithoutEvictForty\ and \SimDWithoutRecForty\ without capped requests. A second seed gives \SimDEvictFortySeedFour\ evictions per iteration against \SimDSpreadEvictFortySeedFour. Throughput under restart semantics is the same within the noise of the estimate: \SimDThrForty\ against \SimDSpreadThrForty\ and \SimDWithoutThrForty.
+
+\input{table_simtraces.tex}
+
+\section{Related work}\label{sec:related}
+
+Ao et al.~\cite{ao2026service} is the starting point; our model, notation and the LPF rule are theirs. Nie, Si and Zhou~\cite{nie2026queueing} give queueing conditions for stability with KV-cache memory: necessity of $\lambda\le M/\E[g]$ for every policy and sufficiency of $\lambda<(1-\delta)M/\E[g]$ for work-conserving policies with $\delta=\operatorname{ess\,sup}(P+L)/M$, under a model in which overflowing requests are swapped out at no cost; with free swaps no work is lost, which is consistent with our resume-semantics simulations. Dai, Deng, Li and Peng~\cite{li2025throughput} prove that work-conserving schedulers are throughput-optimal when batches are limited by a token budget, and our earlier paper~\cite{bradanini2026stability} determines the exact stability region when a batch-size limit is added. Ao, Luo, Simchi-Levi and Wang~\cite{ao2025fluid} design fluid-guided admission policies that avoid eviction under memory constraints. The scheduling literature on KV-cache budgets~\cite{jaillet2025online,feng2026competitive} studies latency rather than the dynamics of greedy admission, and Mitzenmacher and Shahout~\cite{mitzenmacher2025queueing} survey queueing questions for LLM serving. On the mathematical side, our criterion is the discrete Paley-Wiener theorem~\cite{elaydi2005introduction} applied to the memory balance, and the role of aperiodicity is the one it plays in renewal theory~\cite{feller1968introduction}; the sector argument of \cref{thm:cm} is in the spirit of the Enestr\"om-Kakeya theorem on polynomials with monotone coefficients.
+
+\section{Discussion and limitations}\label{sec:discussion}
+
+For interactive traffic the result is reassuring. Output lengths of chat, code and agent traffic are broad, prompts are long, and greedy admission does not synchronize completions. The risk sits elsewhere: in workloads whose output lengths have a concentrated component. Offline batch inference is the clearest case, and it is also where the saturated model fits best, because a batch job keeps the queue full. Fixed-format outputs (classification, scoring, extraction into a template), a cap that a few percent of requests reach, and a narrow mode under a long tail all put the equilibrium on the unstable side; so do benchmarks run with fixed lengths and \texttt{-{}-ignore-eos}. The criterion of \cref{thm:exact} can be evaluated on a trace in seconds with the accompanying code. Where it fails, longer prompts, mixing request types or rate-limited admission~\cite{ao2026service} restore stability, and for caps a randomized limit removes the atom.
+
+The cost of instability depends on how a server preempts. Under restart semantics it is lost throughput, up to the factor of the maximal-eviction cycle. Engines that keep generated tokens and recompute the KV cache on readmission pay instead in recomputed prefill, which the iteration-counting model does not charge for; our simulations measure its volume but not its time.
+
+The analysis has the limits of its model. It is a fluid model in the saturated regime; we prove local stability and do not characterize global behavior beyond what the simulator shows. We do not prove that stable prompts form a half-line, nor the continuum limit of \cref{sec:proportional}; both are supported only numerically. The model counts iterations, not time, so it does not capture how evictions and recomputation lengthen an iteration. Traces are used as published, with the caps and preprocessing of their sources, and an empirical law is only an estimate of the workload that produced it; the smoothing of \cref{sec:traces} separates sampling noise from real features only roughly. Finally, in trace d the evictions caused by the noise of released memory hide the instability at four admissions per iteration, and it shows only at forty; its cost on a real server is an open question.
+
+\section{How this paper was made}\label{sec:ai}
+
+We are two engineers, not queueing theorists. The question, the choice of the model and the review of the results are ours; the derivations, the code, the simulations and most of the writing were done with Claude, an AI system made by Anthropic, in sessions we directed. Every theorem is checked by computation in the accompanying code: exact rational arithmetic for the criterion on small laws, comparisons of the linear criterion with the nonlinear fluid map, certified zero counts for the traces, and the tables of this paper are generated from the scripts' output. These checks test the statements; they do not replace a referee, and nobody qualified has refereed the proofs yet. We would be grateful for corrections.
+
+\appendix
+
+\section{Proof of Theorem~\ref{thm:jitter}}\label{app:jitter}
+
+Let $Y=J-\E[J]$, $\psi(\theta)=\E[e^{i\theta Y}]$, an entire function of $\theta\in\mathbb C$ because $J$ has finite support, with $\psi(0)=1$, $\psi'(0)=0$, $\psi''(0)=-v$. For real $\theta$, $|\psi(\theta)|=1-v\theta^2/2+O(\theta^4)$, and aperiodicity gives $|\psi(\theta)|<1$ for $\theta\notin2\pi\mathbb Z$, so there is $c_1>0$ with $\delta(\theta):=1-|\psi(\theta)|\ge c_1\theta^2$ on $[-\pi,\pi]$. For $\ell$ large, $L=\ell+J\ge1$ and $L$ is aperiodic. We have $\E[e^{i\theta L}]=e^{i\theta m}\psi(\theta)$ and $N(\theta):=\E[Le^{i\theta L}]=e^{i\theta m}(m\psi(\theta)-i\psi'(\theta))$, so $|N|\le m+C$ with $C=\E|Y|$. All $O(\cdot)$ constants below depend on $J$ and on the fixed parameters $c$, $K$ and $\theta_A$ chosen in the proof, not on $\ell$. By symmetry it suffices to consider $\theta\in(0,\pi]$.
+
+\paragraph{(a) Stability.} By \cref{prop:curve} it suffices to show $\sup_\theta Q(\theta)\le m^3/(2\pi^2v)\,(1+O(1/m))+o(m^3)$ with a constant in front of $m^3$ that is smaller than $c$. Fix $c'$ with $1/(2\pi^2v)<c'<c$. We use $|1-\E e^{i\theta L}|\ge\delta(\theta)$.
+
+\emph{Region A, $\theta\ge\theta_A$.} $Q\le(m+C)/(c_1\theta_A^2)=O(m)$.
+
+\emph{Region B, $K/m\le\theta\le\theta_A$.} Choose $\theta_A$ so small that $\delta(\theta)\ge\tfrac v2(1-\epsilon_A)\theta^2$ there, then $K$ so large that $2/(v(1-\epsilon_A)K^2)<c'-1/(2\pi^2v)$. Then $Q\le2(m+C)/(v(1-\epsilon_A)\theta^2)\le(c'-1/(2\pi^2v))\,m^3(1+O(1/m))$.
+
+\emph{Region C, $0<\theta<K/m$.} Write $\theta=u/m$. Uniformly for $u\in(0,K)$, $\psi(\theta)=1-\alpha(u)$ with $\re\alpha=vu^2/(2m^2)+O(m^{-4})$ and $\im\alpha=O(m^{-3})$, and $\psi'(\theta)=O(1/m)$, so $N=e^{iu}m(1+O(m^{-2}))$ and $1-\E e^{i\theta L}=1-e^{iu}(1-\alpha)$. For $u\le 1/2$ a direct expansion around $w=1$ (where $T(1)=m$ and $T$ stays at least $3m/4$ in modulus within distance $1/(2m)$, by $|T(w)-T(1)|\le\E[L^2]|w-1|/2$) gives $|R(e^{i\theta})|=O(m)$, hence $Q=O(m)$. For $1/2\le u<K$ write $Q=m\,\re Z+O(m^{-1})|Z|$ with $Z=1/(e^{-iu}-1+\alpha)$. If $\re(e^{-iu}-1+\alpha)=\cos u-1+\re\alpha\le0$ then $\re Z\le0$; this holds unless $u$ is within $O(1/m)$ of some $2\pi n$ with $1\le n\le K/(2\pi)$. Near such a point, write $u=2\pi n+t$, $X=\re\alpha-(1-\cos t)$ and $Y=\sin t-\im\alpha$, so $\re Z=X/(X^2+Y^2)$. If $|Y|\ge\re\alpha$ then $\re Z\le\re\alpha/((\re\alpha)^2+Y^2)\le1/\re\alpha$; if $|Y|<\re\alpha$ then $|t|=O(m^{-2})$, so $X=\re\alpha(1-O(m^{-2}))$ and $\re Z\le1/X$. In both cases $\re Z\le(1+O(1/m))/\re\alpha$ with $\re\alpha=v(2\pi n+t)^2/(2m^2)+O(m^{-4})=2\pi^2n^2v\,m^{-2}(1+O(1/m))$, and $|Z|=O(m^2)$, so
+\[
+Q\le\frac{m^3}{2\pi^2n^2v}\bigl(1+O(1/m)\bigr)\le\frac{m^3}{2\pi^2v}\bigl(1+O(1/m)\bigr).
+\]
+Combining the regions, $\sup Q\le\max\{m^3/(2\pi^2v),\,(c'-1/(2\pi^2v))m^3\}(1+O(1/m))+O(m)<c\,m^3\le\pbar+\tfrac12$ for $\ell$ large, and \cref{prop:curve} gives stability.
+
+\paragraph{(b) Instability.} Let $w=\exp(i\theta)$ with complex $\theta=(2\pi+\zeta/m^2)/m$, so that $|w|=\exp(-\im\zeta/m^3)$ and $w\in\D$ exactly when $\im\zeta>0$. Uniformly for $\zeta$ in a fixed compact set, $\theta=2\pi/m+O(m^{-3})$, $\psi(\theta)=1-2\pi^2v/m^2+O(m^{-3})$, $e^{i\theta m}=e^{i\zeta/m^2}=1+i\zeta/m^2+O(m^{-4})$, and therefore
+\[
+1-\Phi(w)=\frac{2\pi^2v-i\zeta}{m^2}+O(m^{-3}),\qquad w\Phi'(w)=\E[Lw^L]=m+O(1/m),\qquad \frac{w}{1-w}=O(m).
+\]
+From $(1-w)T=1-\Phi$ and $(1-w)T'=T-\Phi'$,
+\[
+(1-w)G(w)=(1-\Phi(w))\Bigl(\pbar+1+\frac{w}{1-w}\Bigr)-w\Phi'(w).
+\]
+With $\pbar=cm^3$, $h_m(\zeta):=(1-w)G(w)/m=c(2\pi^2v-i\zeta)-1+O(1/m)$ uniformly on compact sets, and $h_m$ is analytic in $\zeta$. The limit $h_\infty(\zeta)=c(2\pi^2v-i\zeta)-1$ has the single zero $\zeta_0=i(1/c-2\pi^2v)$, with $\im\zeta_0>0$ when $c<1/(2\pi^2v)$. On the circle $|\zeta-\zeta_0|=r:=\im\zeta_0/2$ we have $|h_\infty|=cr$ and $|h_m-h_\infty|=O(1/m)<cr$ for $m$ large, so by Rouch\'e's theorem $h_m$ has a zero $\zeta_m$ with $|\zeta_m-\zeta_0|<r$, hence $\im\zeta_m>0$. The corresponding $w_m$ lies in $\D$, is not $1$, and satisfies $G(w_m)=0$; \cref{thm:exact}(ii) gives instability.\qed
+
+\section{Verification}\label{app:verify}
+
+The accompanying script \texttt{verify.py} checks the statements of the paper and exits with an error if any check fails; the scripts in \texttt{experiments/} regenerate every table and figure. With \texttt{-{}-full} it runs the sample sizes below.
+\begin{itemize}[leftmargin=*]
+\item \Cref{thm:exact} against the nonlinear fluid map with LPF eviction: \FluidTested\ random laws with spectral radius away from one; the criterion predicted eviction or its absence from a small perturbation in all of them.
+\item Exact Schur-Cohn tests in rational arithmetic against floating-point roots: \SchurAgree\ random laws, no disagreement (laws with a root within $10^{-9}$ of the circle are skipped).
+\item \Cref{thm:cm} on \CMTested\ random mixtures of up to six geometric laws with independent or component-dependent prompts, by locating the zeros of the numerator of the rational function $G$ in double precision and recomputing, from a numerator built in 60-digit arithmetic, every case with a zero within 5\% of the circle; and, for eighteen power-law tails, the sector inequality of the proof on a fine grid of the circle, with $G$ computed by Gauss-Laguerre quadrature of the mixing measure.
+\item \Cref{thm:even} on \EvenTested\ random even-length laws with dependent prompts, with $G(-1)=-\E[L]/2$ checked exactly.
+\item \Cref{prop:cap} on \CapTested\ random laws with dependent prompts against the exact Schur-Cohn test.
+\item \Cref{thm:jitter}: \cref{tab:jitter}, with exact Schur-Cohn confirmation of nine thresholds.
+\item The crossing rule and the absence of stable islands (\cref{sec:indep}), the examples of~\cite{ao2026service} and \cref{rem:twoseven}.
+\item The certified zero counter used for the traces against polynomial roots on \ZeroCounterTested\ random laws, and the two implementations of the critical prompt against each other.
+\end{itemize}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}

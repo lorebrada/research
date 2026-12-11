@@ -1,0 +1,429 @@
+{
+ "jitter": [
+  {
+   "jitter": "two consecutive {0,1}, p=1/2",
+   "v": 0.25,
+   "ell": 25,
+   "mean": 25.5,
+   "critical_prompt": 3338.3571282923203,
+   "formula": 3360.089082834937,
+   "ratio": 0.9935323278618907,
+   "theta_times_mean": 0.9999985299870442
+  },
+  {
+   "jitter": "two consecutive {0,1}, p=1/2",
+   "v": 0.25,
+   "ell": 50,
+   "mean": 50.5,
+   "critical_prompt": 26055.254942668344,
+   "formula": 26097.829206971062,
+   "ratio": 0.9983686664524823,
+   "theta_times_mean": 0.999999904971248
+  },
+  {
+   "jitter": "two consecutive {0,1}, p=1/2",
+   "v": 0.25,
+   "ell": 100,
+   "mean": 100.5,
+   "critical_prompt": 205612.9808533711,
+   "formula": 205697.22630178794,
+   "ratio": 0.9995904395507343,
+   "theta_times_mean": 0.9999999939503851
+  },
+  {
+   "jitter": "two consecutive {0,1}, p=1/2",
+   "v": 0.25,
+   "ell": 200,
+   "mean": 200.5,
+   "critical_prompt": 1633160.3209481898,
+   "formula": 1633327.9019998736,
+   "ratio": 0.9998973990149322,
+   "theta_times_mean": 0.9999999996182531
+  },
+  {
+   "jitter": "two consecutive {0,1}, p=1/2",
+   "v": 0.25,
+   "ell": 400,
+   "mean": 400.5,
+   "critical_prompt": 13017472.243565448,
+   "formula": 13017806.492408039,
+   "ratio": 0.9999743237201455,
+   "theta_times_mean": 0.9999999999760237
+  },
+  {
+   "jitter": "two consecutive {0,1}, p=1/2",
+   "v": 0.25,
+   "ell": 800,
+   "mean": 800.5,
+   "critical_prompt": 103946882.75034645,
+   "formula": 103947550.33309785,
+   "ratio": 0.9999935776961626,
+   "theta_times_mean": 0.9999999999984978
+  },
+  {
+   "jitter": "two consecutive {0,1}, p=1/5",
+   "v": 0.16,
+   "ell": 25,
+   "mean": 25.8,
+   "critical_prompt": 5426.362834578912,
+   "formula": 5437.626759799661,
+   "ratio": 0.997928521813225,
+   "theta_times_mean": 0.9999625531979983
+  },
+  {
+   "jitter": "two consecutive {0,1}, p=1/5",
+   "v": 0.16,
+   "ell": 50,
+   "mean": 50.800000000000004,
+   "critical_prompt": 41486.165017003186,
+   "formula": 41508.91802256857,
+   "ratio": 0.9994518525982052,
+   "theta_times_mean": 0.9999951405052495
+  },
+  {
+   "jitter": "two consecutive {0,1}, p=1/5",
+   "v": 0.16,
+   "ell": 100,
+   "mean": 100.80000000000001,
+   "critical_prompt": 324243.0575935516,
+   "formula": 324288.7424795602,
+   "ratio": 0.999859122812407,
+   "theta_times_mean": 0.9999993807093279
+  },
+  {
+   "jitter": "two consecutive {0,1}, p=1/5",
+   "v": 0.16,
+   "ell": 200,
+   "mean": 200.8,
+   "critical_prompt": 2563456.1678992473,
+   "formula": 2563547.6936854105,
+   "ratio": 0.9999642972173334,
+   "theta_times_mean": 0.9999999218242109
+  },
+  {
+   "jitter": "two consecutive {0,1}, p=1/5",
+   "v": 0.16,
+   "ell": 400,
+   "mean": 400.8,
+   "critical_prompt": 20385882.2856308,
+   "formula": 20386065.481792994,
+   "ratio": 0.9999910136577185,
+   "theta_times_mean": 0.9999999901794755
+  },
+  {
+   "jitter": "two consecutive {0,1}, p=1/5",
+   "v": 0.16,
+   "ell": 800,
+   "mean": 800.8000000000001,
+   "critical_prompt": 162600355.480744,
+   "formula": 162600722.01301908,
+   "ratio": 0.9999977458139758,
+   "theta_times_mean": 0.9999999987693755
+  },
+  {
+   "jitter": "uniform {-1,0,1}",
+   "v": 0.6666666666666666,
+   "ell": 25,
+   "mean": 25.0,
+   "critical_prompt": 1168.1677629831506,
+   "formula": 1187.3576208086458,
+   "ratio": 0.9838381819519328,
+   "theta_times_mean": 0.9999887108513641
+  },
+  {
+   "jitter": "uniform {-1,0,1}",
+   "v": 0.6666666666666666,
+   "ell": 50,
+   "mean": 50.0,
+   "critical_prompt": 9460.890886202684,
+   "formula": 9498.860966469167,
+   "ratio": 0.9960026701727168,
+   "theta_times_mean": 0.9999992972354705
+  },
+  {
+   "jitter": "uniform {-1,0,1}",
+   "v": 0.6666666666666666,
+   "ell": 100,
+   "mean": 100.0,
+   "critical_prompt": 75915.4026728168,
+   "formula": 75990.88773175333,
+   "ratio": 0.999006656440138,
+   "theta_times_mean": 0.9999999561206512
+  },
+  {
+   "jitter": "uniform {-1,0,1}",
+   "v": 0.6666666666666666,
+   "ell": 200,
+   "mean": 200.0,
+   "critical_prompt": 607776.6093221611,
+   "formula": 607927.1018540267,
+   "ratio": 0.9997524497075281,
+   "theta_times_mean": 0.999999997258218
+  },
+  {
+   "jitter": "uniform {-1,0,1}",
+   "v": 0.6666666666666666,
+   "ell": 400,
+   "mean": 400.0,
+   "critical_prompt": 4863116.318564298,
+   "formula": 4863416.814832213,
+   "ratio": 0.9999382129314931,
+   "theta_times_mean": 0.999999999828649
+  },
+  {
+   "jitter": "uniform {-1,0,1}",
+   "v": 0.6666666666666666,
+   "ell": 800,
+   "mean": 800.0,
+   "critical_prompt": 38906734.02033004,
+   "formula": 38907334.51865771,
+   "ratio": 0.9999845659350585,
+   "theta_times_mean": 0.9999999999892909
+  },
+  {
+   "jitter": "uniform {-2,...,2}",
+   "v": 2.0,
+   "ell": 25,
+   "mean": 25.0,
+   "critical_prompt": 377.5607848774227,
+   "formula": 395.78587360288196,
+   "ratio": 0.9539521495308706,
+   "theta_times_mean": 0.9998992629870859
+  },
+  {
+   "jitter": "uniform {-2,...,2}",
+   "v": 2.0,
+   "ell": 50,
+   "mean": 50.0,
+   "critical_prompt": 3130.048760813822,
+   "formula": 3166.2869888230557,
+   "ratio": 0.9885549768112764,
+   "theta_times_mean": 0.9999936884760435
+  },
+  {
+   "jitter": "uniform {-2,...,2}",
+   "v": 2.0,
+   "ell": 100,
+   "mean": 100.00000000000001,
+   "critical_prompt": 25258.176709424504,
+   "formula": 25330.295910584457,
+   "ratio": 0.9971528480593147,
+   "theta_times_mean": 0.9999996052938923
+  },
+  {
+   "jitter": "uniform {-2,...,2}",
+   "v": 2.0,
+   "ell": 200,
+   "mean": 200.0,
+   "critical_prompt": 202498.5576731489,
+   "formula": 202642.36728467557,
+   "ratio": 0.9992903280125788,
+   "theta_times_mean": 0.9999999753272072
+  },
+  {
+   "jitter": "uniform {-2,...,2}",
+   "v": 2.0,
+   "ell": 400,
+   "mean": 400.0,
+   "critical_prompt": 1620851.783471164,
+   "formula": 1621138.9382774045,
+   "ratio": 0.9998228684787834,
+   "theta_times_mean": 0.9999999984578936
+  },
+  {
+   "jitter": "uniform {-2,...,2}",
+   "v": 2.0,
+   "ell": 800,
+   "mean": 800.0,
+   "critical_prompt": 12968537.678840905,
+   "formula": 12969111.506219236,
+   "ratio": 0.9999557543029793,
+   "theta_times_mean": 0.9999999999036173
+  },
+  {
+   "jitter": "binomial(4,1/2)-2",
+   "v": 1.0,
+   "ell": 25,
+   "mean": 25.0,
+   "critical_prompt": 776.6105922736324,
+   "formula": 791.5717472057639,
+   "ratio": 0.9810994328878663,
+   "theta_times_mean": 0.9999751343424912
+  },
+  {
+   "jitter": "binomial(4,1/2)-2",
+   "v": 1.0,
+   "ell": 50,
+   "mean": 50.0,
+   "critical_prompt": 6302.9685252936315,
+   "formula": 6332.573977646111,
+   "ratio": 0.9953248943546515,
+   "theta_times_mean": 0.9999984271036954
+  },
+  {
+   "jitter": "binomial(4,1/2)-2",
+   "v": 1.0,
+   "ell": 100,
+   "mean": 100.0,
+   "critical_prompt": 50601.78910983532,
+   "formula": 50660.59182116889,
+   "ratio": 0.9988392810028525,
+   "theta_times_mean": 0.9999999014013896
+  },
+  {
+   "jitter": "binomial(4,1/2)-2",
+   "v": 1.0,
+   "ell": 200,
+   "mean": 200.0,
+   "critical_prompt": 405167.58321549784,
+   "formula": 405284.73456935113,
+   "ratio": 0.999710940620604,
+   "theta_times_mean": 0.9999999938330194
+  },
+  {
+   "jitter": "binomial(4,1/2)-2",
+   "v": 1.0,
+   "ell": 400,
+   "mean": 400.0,
+   "critical_prompt": 3242044.0508798603,
+   "formula": 3242277.876554809,
+   "ratio": 0.9999278822840449,
+   "theta_times_mean": 0.9999999996144926
+  },
+  {
+   "jitter": "binomial(4,1/2)-2",
+   "v": 1.0,
+   "ell": 800,
+   "mean": 800.0,
+   "critical_prompt": 25937755.849659085,
+   "formula": 25938223.012438472,
+   "ratio": 0.9999819894069396,
+   "theta_times_mean": 0.9999999999759047
+  },
+  {
+   "jitter": "skewed {0,1,3}",
+   "v": 1.29,
+   "ell": 25,
+   "mean": 25.900000000000002,
+   "critical_prompt": 665.1675076676962,
+   "formula": 682.3070220376435,
+   "ratio": 0.9748800557280478,
+   "theta_times_mean": 1.0005414804873123
+  },
+  {
+   "jitter": "skewed {0,1,3}",
+   "v": 1.29,
+   "ell": 50,
+   "mean": 50.9,
+   "critical_prompt": 5147.166317040765,
+   "formula": 5178.856717764892,
+   "ratio": 0.9938808114510254,
+   "theta_times_mean": 1.0000722575168064
+  },
+  {
+   "jitter": "skewed {0,1,3}",
+   "v": 1.29,
+   "ell": 100,
+   "mean": 100.89999999999999,
+   "critical_prompt": 40281.054123328286,
+   "formula": 40341.68624474761,
+   "ratio": 0.9984970355217312,
+   "theta_times_mean": 1.000009387087765
+  },
+  {
+   "jitter": "skewed {0,1,3}",
+   "v": 1.29,
+   "ell": 200,
+   "mean": 200.9,
+   "critical_prompt": 318316.25600599195,
+   "formula": 318434.6794304139,
+   "ratio": 0.9996281076400543,
+   "theta_times_mean": 1.0000011978318066
+  },
+  {
+   "jitter": "skewed {0,1,3}",
+   "v": 1.29,
+   "ell": 400,
+   "mean": 400.90000000000003,
+   "critical_prompt": 2530163.3545216857,
+   "formula": 2530397.3110452527,
+   "ratio": 0.9999075415854476,
+   "theta_times_mean": 1.0000001513293952
+  },
+  {
+   "jitter": "skewed {0,1,3}",
+   "v": 1.29,
+   "ell": 800,
+   "mean": 800.9,
+   "critical_prompt": 20174622.627919108,
+   "formula": 20175087.624982573,
+   "ratio": 0.9999769519185191,
+   "theta_times_mean": 1.000000019018496
+  }
+ ],
+ "jitter_exact_checks": [
+  [
+   "two consecutive {0,1}, p=1/2",
+   25,
+   3338.36,
+   3339,
+   true
+  ],
+  [
+   "two consecutive {0,1}, p=1/2",
+   50,
+   26055.25,
+   26056,
+   true
+  ],
+  [
+   "two consecutive {0,1}, p=1/2",
+   100,
+   205612.98,
+   205613,
+   true
+  ],
+  [
+   "uniform {-2,...,2}",
+   25,
+   377.56,
+   378,
+   true
+  ],
+  [
+   "uniform {-2,...,2}",
+   50,
+   3130.05,
+   3131,
+   true
+  ],
+  [
+   "uniform {-2,...,2}",
+   100,
+   25258.18,
+   25259,
+   true
+  ],
+  [
+   "skewed {0,1,3}",
+   25,
+   665.17,
+   666,
+   true
+  ],
+  [
+   "skewed {0,1,3}",
+   50,
+   5147.17,
+   5148,
+   true
+  ],
+  [
+   "skewed {0,1,3}",
+   100,
+   40281.05,
+   40282,
+   true
+  ]
+ ]
+}

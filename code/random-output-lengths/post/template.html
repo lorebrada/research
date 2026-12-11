@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Output Lengths Decide KV-Cache Stability</title>
+<meta name="claude:search" content="A long-form technical article on when greedy KV-cache admission in LLM inference servers is stable, given random output lengths. It explains a stability criterion, a rule of thumb for how long prompts must be, why output caps and fixed-length benchmarks destabilize, and checks nine public serving traces, with charts and tables. Similar to an engineering blog post or a research paper summary.">
+<style>
+  :root { --red:#bb3b28; --gold:#b0822e; --teal:#23756e; --ink:#1a1a17; --paper:#f6f1e7; --slate:#4d5d7d; --plum:#7a4763; --grid:#d8cdb6; }
+  html { background: var(--paper); }
+  body { margin: 0 auto; max-width: 760px; padding: 48px 22px 96px; color: var(--ink); background: var(--paper);
+         font: 18px/1.62 Georgia, "Iowan Old Style", "Palatino Linotype", serif; }
+  header .kicker { font: 600 13px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--red); }
+  h1 { font: 700 40px/1.12 Georgia, serif; margin: 10px 0 14px; letter-spacing: -.01em; }
+  .dek { font-size: 21px; line-height: 1.45; color: #3a3a35; margin: 0 0 18px; }
+  .toc { font: 13.5px/1.9 system-ui, -apple-system, "Segoe UI", sans-serif; margin: -22px 0 30px; display: flex; flex-wrap: wrap; column-gap: 14px; }
+  .toc a { color: var(--slate); text-decoration: none; white-space: nowrap; }
+  .byline { font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: #55554f; border-top: 1px solid var(--grid); border-bottom: 1px solid var(--grid); padding: 10px 0; margin-bottom: 34px; }
+  h2 { font: 700 25px/1.25 Georgia, serif; margin: 46px 0 10px; }
+  p { margin: 0 0 18px; }
+  a { color: var(--teal); }
+  .eq { display: block; text-align: center; margin: 18px 0 22px; font-size: 19px; }
+  code, .mono { font: 15px/1.5 "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace; background: #ece5d6; padding: 1px 4px; border-radius: 3px; }
+  pre { background: #1f1f1c; color: #f3efe6; padding: 14px 16px; border-radius: 6px; overflow-x: auto; font: 14px/1.5 "JetBrains Mono", ui-monospace, Menlo, monospace; }
+  figure { margin: 30px 0 34px; }
+  figure img { width: 100%; height: auto; display: block; border: 1px solid var(--grid); background: var(--paper); }
+  figcaption { font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: #4a4a44; margin-top: 8px; }
+  .figtools { font: 12.5px/1 system-ui, sans-serif; margin-top: 6px; }
+  .figtools button, .figtools a { font: inherit; color: var(--teal); background: none; border: 1px solid var(--grid); border-radius: 4px; padding: 4px 8px; margin-right: 6px; cursor: pointer; text-decoration: none; }
+  .tablewrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { border-collapse: collapse; width: 100%; margin: 18px 0 8px; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  th, td { border-bottom: 1px solid var(--grid); padding: 6px 8px; text-align: right; vertical-align: top; }
+  th { font-weight: 600; border-bottom: 2px solid var(--ink); }
+  td:first-child, th:first-child { text-align: left; }
+  .tcap { font: 13.5px/1.5 system-ui, sans-serif; color: #4a4a44; margin-bottom: 26px; }
+  .unstable { color: var(--red); font-weight: 600; }
+  .stable { color: var(--teal); font-weight: 600; }
+  .note { font: 15px/1.55 system-ui, sans-serif; background: #efe8da; border-left: 3px solid var(--gold); padding: 12px 14px; margin: 24px 0; }
+  ol.refs { font: 14.5px/1.55 system-ui, sans-serif; padding-left: 22px; }
+  ol.refs li { margin-bottom: 6px; }
+  .dossier td:nth-child(2) { text-align: center; font-weight: 600; }
+  .dossier td:nth-child(3), .dossier td:nth-child(1) { text-align: left; }
+  @media (max-width: 600px) { body { font-size: 17px; padding: 28px 14px 64px; } h1 { font-size: 31px; } table { font-size: 12.5px; } }
+  @media print { .figtools { display: none; } figure, table, pre { break-inside: avoid; } body { background: white; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="kicker">The Echo and the Cap</div>
+  <h1>How Output Lengths Decide KV-Cache Stability</h1>
+  <p class="dek">Random output lengths keep greedy KV-cache admission stable unless their distribution is concentrated: a fixed length, a cap that some requests hit, a narrow mode. Each of the three public batch traces we checked has one of them.</p>
+  <div class="byline">Lorenzo Bradanini and Lorenzo Tettamanti &middot; 11 December 2026 &middot; {{READING}} min read &middot; <a href="https://github.com/lorebrada/research/blob/main/papers/random-output-lengths.pdf">paper</a> &middot; <a href="https://github.com/lorebrada/research/tree/main/code/random-output-lengths">code</a></div>
+  <nav class="toc"><a href="#model">Model</a> <a href="#criterion">Criterion</a> <a href="#tails">Long tails</a> <a href="#concentration">Concentration</a> <a href="#atoms">Atoms</a> <a href="#traces">Traces</a> <a href="#benchmarks">Benchmarks</a> <a href="#finite">Finite system</a> <a href="#wrong">Where we might be wrong</a> <a href="#verification">Verification</a></nav>
+</header>
+
+<main>
+<p>Last week we put out a paper on the stability region of an inference server with a batch-size limit. While working on it we kept rereading a paper by Ruicheng Ao, Jing Dong, Gan Luo and David Simchi-Levi, <em>Service-Induced Congestion in Memory-Constrained LLM Serving</em>. It studies the scheduler that most serving engines run when nobody configures anything else: admit requests while the KV cache has room, and when it overflows, evict the request that has made the least progress.</p>
+
+<p>Their result is unsettling. With one prompt length and one output length, the operating point where the cache is exactly full and nothing is evicted is unstable. A small perturbation grows until the server falls into a cycle of evictions, and in that cycle it delivers a fraction (2l<sub>0</sub>&nbsp;+&nbsp;l<sub>1</sub>&nbsp;+&nbsp;1)/(2(l<sub>0</sub>&nbsp;+&nbsp;l<sub>1</sub>)) of its throughput, where l<sub>0</sub> is the prompt and l<sub>1</sub> the output length. When outputs are long that fraction tends to one half. The mechanism is synchronization. Requests admitted together finish together, the memory they release is refilled by a new batch that will also finish together, and the echo grows.</p>
+
+<p>Real output lengths are not fixed, and the authors say so. In their conclusion they name random output lengths as the next question and describe the two ways it could go: randomness could desynchronize completions and damp the cycles, or long-tailed outputs could create memory pressure nobody planned for. We think we have the answer, in their model and for any joint distribution of prompt and output lengths. This post walks through it. The paper, the code and a script that checks every claim are linked at the end, and we would be glad to hear where we got something wrong.</p>
+
+<h2 id="model">The model</h2>
+
+<p>The model is theirs. A GPU holds M tokens of KV cache. A request with prompt length P and output length L occupies P&nbsp;+&nbsp;1&nbsp;+&nbsp;j tokens at decoding step j: the prompt, the j tokens generated so far and one slot for the next token. In every iteration each running request generates a token and grows by one; requests that reach their output length complete and free their memory; if memory exceeds M, the least-progressed requests are evicted; then new requests are admitted while they fit. The queue never empties, which is the regime of an offline batch job or of a server under heavy load. The scheduler does not know L.</p>
+
+<p>Ao and coauthors study the fluid version, in which requests are infinitesimal mass. If a<sub>n</sub> is the mass admitted at iteration n, the cohort admitted s iterations ago holds c<sub>s</sub>&nbsp;a<sub>n&minus;s</sub> tokens, with</p>
+<span class="eq">c<sub>s</sub> = E[(P + 1 + s) &middot; 1{L &gt; s}],</span>
+<p>the expected memory that a request holds s steps after admission. Without evictions the cache is exactly full at the end of every iteration, so &Sigma;<sub>s</sub> c<sub>s</sub> a<sub>n&minus;s</sub> = M, and the equilibrium admits x* = M/E[g] requests per iteration, where g = L(P+1) + L(L&minus;1)/2 is the memory-time a request uses over its life.</p>
+
+<h2 id="criterion">The criterion</h2>
+
+<p>The equilibrium is stable if and only if the power series G(w) = &Sigma;<sub>s</sub> c<sub>s</sub> w<sup>s</sup> has no zero in the closed unit disk, and a zero strictly inside the disk makes it unstable. That holds for any joint law of P and L with a finite second moment: prompts that depend on outputs, infinite support and heavy tails included. For finitely many request classes it is the characteristic polynomial that Ao and coauthors analyze. For the general case the proof uses Wiener's lemma, which says that 1/G has summable coefficients when G has no zero on the closed disk; the perturbation of the admissions is then a summable filter applied to a decaying input.</p>
+
+<p>In practice: take the histogram of prompt and output lengths of a workload, compute the expected memory per request at each age, and check where the zeros of one polynomial are. Our code does it in about a second for a trace of a million requests, and the count comes with a certificate, from the argument principle with an error bound on every arc of the circle rather than from floating-point root finding.</p>
+
+<p>When prompts are independent of output lengths, only the mean prompt matters and the criterion becomes geometric. With &Phi;(w) = E[w<sup>L</sup>], the curve R(w) = w/(1&minus;w) &minus; w&Phi;&prime;(w)/(1&minus;&Phi;(w)), traced over the unit circle, crosses the negative real axis at a few points, and the equilibrium is stable when the mean prompt plus one exceeds the largest crossing. Large crossings come from angles &theta; where E[e<sup>i&theta;L</sup>] is close to one, that is, from secondary peaks of the characteristic function of the output length. That is the synchronization mechanism written in Fourier terms, and everything below is a consequence of it.</p>
+
+<h2 id="tails">Long tails</h2>
+
+<p>The first worry was that heavy-tailed outputs could push the system over. They cannot. If the survival function P(L&nbsp;&gt;&nbsp;s) is completely monotone, which means that L is a mixture of geometric distributions, the equilibrium is stable for every prompt distribution, including prompts that depend on the component a request comes from. That covers geometric outputs, their mixtures and power-law tails P(L&nbsp;&gt;&nbsp;s) = (1&nbsp;+&nbsp;s/&beta;)<sup>&minus;&alpha;</sup> with &alpha;&nbsp;&gt;&nbsp;2. The proof is a picture. For a mixture of geometric laws, G is an integral of terms p/(1&minus;qw) + 1/(1&minus;qw)<sup>2</sup>, and for any w in the disk all of them point into one sector narrower than 180 degrees, so they cannot add up to zero.</p>
+
+<p>A heavy tail still costs throughput, because a long request holds memory for a long time and x* = M/E[g] falls. It just does not start the cycles.</p>
+
+<h2 id="concentration">Concentration</h2>
+
+<p>What destabilizes is concentration. Take L = &ell; + J, a fixed length plus a small integer jitter J of variance v. We prove that the critical mean prompt is E[L]<sup>3</sup>/(2&pi;<sup>2</sup>v) to leading order: for large &ell;, mean prompts above it are stable and mean prompts below it are unstable. For two consecutive output lengths this is the limit of Proposition 4 of Ao and coauthors, who found the same cubic growth for two classes; the theorem says it is not specific to two classes. Requests with 1,000 output tokens and a jitter of one token either way need mean prompts in the tens of millions of tokens, which is to say they are never stable.</p>
+
+<p>Real lengths spread in proportion to their mean, so the natural question is what happens when L = E[L]&middot;X for a fixed shape X. The same expression works as a rule of thumb:</p>
+<span class="eq">critical mean prompt &asymp; E[L]<sup>3</sup>/(2&pi;<sup>2</sup> Var L) &minus; E[L]/2.</span>
+<p>Since 2&pi;<sup>2</sup> &asymp; 20, it says that the mean prompt has to exceed the mean output divided by 20&nbsp;CV<sup>2</sup>, minus half the mean output. At a coefficient of variation of 0.1 that is about four and a half times the output; at 0.2, about three quarters of it. Gamma, lognormal and Weibull laws are stable with empty prompts once the CV exceeds {CVBroadGamma}, {CVBroadLognormal} and {CVBroadWeibull}.</p>
+
+{{FIG_PHASE}}
+
+<p>The rule is within {RuleErrGL} of the computed threshold for gamma and lognormal laws whenever the critical ratio is above one half, and less accurate for Weibull and uniform laws, up to {RuleErrWU}; for all four it is within {RuleErrAllFour} once the critical ratio is above four. Uniform laws are the odd ones. Their characteristic function decays slowly and keeps peaks at higher harmonics, so the dangerous crossing jumps from the first harmonic to the second and third as the spread grows, and a uniform law needs nearly its full width before empty prompts are safe.</p>
+
+<p>The coefficient of variation is a summary, and it can mislead. A law with a narrow mode and a long tail can have a large overall CV and still resonate. We will meet one in the traces.</p>
+
+<h2 id="atoms">Atoms: lattices and caps</h2>
+
+<p>There are two other ways for the characteristic function to come back to one. The first is a lattice. If every output length is even, then G(&minus;1) = &minus;E[L]/2 whatever the prompts, G changes sign between &minus;1 and 0, and the equilibrium is unstable at every prompt length. For odd spans we have no proof, but among {OddTested} random lattice laws with spans 3, 5 and 7 none was stable.</p>
+
+<p>The second is an atom, and the atom that matters sits at the top of the distribution. Suppose outputs are at most d tokens and a fraction &alpha; of requests reaches exactly d. Then stability requires</p>
+<span class="eq">E[(P + d) &middot; 1{L = d}] &lt; E[P] + 1,</span>
+<p>and when the inequality goes the other way the equilibrium is unstable. With prompts independent of outputs, the mean prompt must exceed (&alpha;d &minus; 1)/(1 &minus; &alpha;). The proof is one line: the product of the roots of the characteristic polynomial has modulus c<sub>d&minus;1</sub>/c<sub>0</sub>, and roots that all lie inside the unit circle cannot have a product of modulus one or more. The meaning is the echo again. Requests that reach the cap finish exactly d iterations after admission, all together. The memory they free is refilled by a new batch, a fraction &alpha; of which will again reach the cap together. If that echo releases more memory than a new request takes at its first step, it grows.</p>
+
+<p>Atoms at the top are exactly what output caps produce. A server that stops generation at <code>max_tokens</code> turns the whole tail of the distribution beyond d into an atom of mass &alpha; = P(L&nbsp;&ge;&nbsp;d). So the long tail that the previous section called harmless becomes harmful when it is cut. For a geometric output law with mean 200 tokens the necessary condition turns out to be within half a token of the exact threshold at every cap we tried:</p>
+
+{{TABLE_CAPS}}
+
+<h2 id="traces">Nine public traces</h2>
+
+<p>We applied the criterion to nine public traces: the 2023 conversation and code traces from Azure, the ChatGPT and GPT-4 records of BurstGPT, the conversation and tool-agent traces of Mooncake, and the three offline batch jobs that Alibaba published with ServeGen. For each trace we count, with a certificate, the zeros of G for the joint distribution of prompt and output, and we compute the critical mean prompt of its output distribution as if prompts were independent.</p>
+
+{{FIG_TRACES}}
+
+{{TABLE_TRACES}}
+
+<p>The six interactive traces are stable, with mean prompts between {TrMarginMin} and {TrMarginMax} times their critical prompts. Chat, code and agent traffic has long prompts and broad outputs, and greedy admission does not synchronize it.</p>
+
+<p>All three batch jobs are unstable, each for a different reason. Trace e is a classification job whose outputs are all exactly five tokens: a single atom, unstable at any prompt length, although with prompts of {OffEPrompt} tokens on average the eviction cycle of Ao and coauthors would cost only about {OffEMaxLoss} of throughput. In trace d, {OffDCapShare} of the requests stop at the 6,144-token limit, and those requests carry long prompts, {OffDPromptAtCap} tokens on average against {OffDPrompt} overall. Then c<sub>d&minus;1</sub>/c<sub>0</sub> = {OffDCapRatio}, and the cap test alone proves instability. Remove the capped requests, or spread the cap over the last tenth of the range as a randomized limit would, and the law becomes stable. Trace f has an overall coefficient of variation of 0.78, which looks broad, but {OffFCoreShare} of its outputs fall between 380 and 520 tokens, with a standard deviation of {OffFCoreSd} tokens. That narrow mode resonates with a period of {OffFPeriod} tokens and needs a mean prompt of {OffFPstar} tokens, against the {OffFPrompt} the trace has.</p>
+
+<p>One caveat applies to every trace. An empirical distribution of n requests is a sum of atoms of size 1/n, and its characteristic function carries noise of size about 1/&radic;n at every frequency. In four of the interactive traces the critical prompt comes from a resonance with a period of two or three tokens, which is that noise, and smoothing the length histogram over a couple of tokens removes it or shrinks it to a few tokens. The batch-job verdicts survive smoothing, and so do the real resonances of the Azure conversation and GPT-4 traces, with periods of {AzConvPeriod} and {GptFourPeriod} tokens. ServeGen also publishes per-window length histograms for DeepSeek-R1 traffic; with prompts of about 170 tokens and long outputs, those windows are stable but with the smallest margins we saw, critical prompts of {ROneCritRange} tokens after smoothing.</p>
+
+<h2 id="benchmarks">Benchmarks</h2>
+
+<p>Synthetic benchmarks are a different matter. By default <code>vllm bench serve</code> draws from a random dataset with 1,024 input tokens, 128 output tokens and a range ratio of zero, so every request has the same lengths, and with <code>--ignore-eos</code> the outputs are exactly 128 tokens long. That is the homogeneous case of Ao and coauthors, unstable by construction. A range ratio r spreads output lengths uniformly over roughly [(1&minus;r)&ell;, (1+r)&ell;]. The table gives the throughput of the eviction cycle at r = 0 and the smallest range ratio that makes some common settings stable.</p>
+
+{{TABLE_BENCH}}
+
+<p>A scheduler benchmarked with fixed lengths is measured in a regime that chat traffic never visits, and for long outputs it is a regime where the cycle can cost a third or more of throughput under restart semantics.</p>
+
+<h2 id="finite">The finite system</h2>
+
+<p>The fluid model is a limit, so we wrote a simulator of the finite system: {SimLines} lines of C, integer requests, an infinite backlog, FCFS admission and least-progress-first eviction. It has two eviction semantics. Under restart, an evicted request loses its generated tokens, as in the paper. Under resume, it keeps them and the engine recomputes its KV cache on readmission, which is what vLLM's recompute preemption does.</p>
+
+<p>With 100-token prompts and 400-token outputs, restart semantics give a throughput of {SimFixedRestart} of x*, and the cycle of Ao and coauthors predicts {SimFixedPred}. Under resume semantics the same workload keeps {SimFixedResume} of x*, but recomputes {SimFixedRecompute} tokens of prefill for every token it decodes. The instability does not go away; it changes currency.</p>
+
+{{FIG_SWEEP}}
+
+<p>Varying the spread of gamma-distributed outputs, the transition from small to large loss happens where the fluid criterion puts it. At a few admissions per iteration evictions never stop completely, because the memory released in an iteration is random and a large release followed by a small one overflows the cache, but on the stable side they stay small and uncorrelated. With ten times more memory they almost disappear on the stable side, while on the unstable side the lost throughput stays the same.</p>
+
+<p>On the traces, the interactive workloads lose no measurable throughput and recompute {SimInteractiveRecompute} of their decoded tokens under resume semantics. Trace f loses {SimOffFLoss} under restart semantics and recomputes {SimOffFRecompute} of its decoded tokens. Trace e loses {SimOffELoss}, and since its outputs are five tokens long, every eviction costs more recomputed prompt than the request will ever decode. With ten times the memory these losses fall to {SimOffFLossForty} and {SimOffELossForty}.</p>
+
+<p>Trace d needed a second look, and it showed us something the fluid model cannot see. After admission the cache is full. In the next iteration the running requests grow by one token each, and completions release memory: on average x*(E[P]+1) tokens more than the growth, but the release is random, with a spread of about the square root of x*&middot;E[(P+L)<sup>2</sup>]. Whenever the release falls short, something gets evicted. The ratio of the average margin to the spread is {SimInteractiveSlack} for the interactive traces at our default scale, and {SimDSlackFour} for trace d, whose prompts are short and whose outputs are long and variable. So trace d evicts {SimDEvictFour} times per iteration, and so do its two stable controls, the one with the cap spread over the last tenth ({SimDSpreadEvictFour}) and the one without capped requests ({SimDWithoutEvictFour}). Almost no work is lost, because LPF evicts the requests admitted last. With ten times the memory the ratio grows to {SimDSlackForty} and the cap shows up: {SimDEvictForty} evictions per iteration against {SimDSpreadEvictForty} and {SimDWithoutEvictForty} for the controls, and {SimDRecForty} recomputed tokens per decoded token against {SimDSpreadRecForty} and {SimDWithoutRecForty}. A second seed gives {SimDEvictFortySeedFour} against {SimDSpreadEvictFortySeedFour}. How much that costs on a real server, with its own batching and timing, we cannot say from a simulator.</p>
+
+<h2>What to do with it</h2>
+
+<p>For interactive traffic, nothing. The traces we have are far from the boundary, and the theory explains why: long prompts and broad outputs are the safe corner. For batch jobs it is worth looking at the output-length histogram before trusting greedy admission. Fixed-format outputs, a cap that a few percent of requests reach and a narrow mode under a long tail are the three patterns to look for, and the check is one function call in our code. When a cap is the problem, randomizing <code>max_tokens</code> over a small range removes the atom; mixing request types and rate-limited admission, the remedies that Ao and coauthors propose, work as well. For benchmarks, a range ratio above the threshold in the table, or a length distribution taken from production, keeps the measurement out of the eviction cycle. And if an engine recomputes on preemption, recomputed prefill is the number to watch, not throughput.</p>
+
+<h2 id="wrong">Where we might be wrong</h2>
+
+<p>The model counts iterations, not time. An iteration with more evictions or more recomputation takes longer on a real GPU, and the model does not see that.</p>
+
+<p>We prove local stability. What a server does after it leaves the equilibrium is outside the theorems, and the simulator is our only evidence for it.</p>
+
+<p>Two steps are numerical rather than proved: that the stable prompts form a half-line, which Ao and coauthors prove for two classes, and the continuum limit behind the rule of thumb. We tested both widely and found no counterexample, which is not a proof.</p>
+
+<p>Traces are estimates of the workloads that produced them. Our smoothing separates sampling noise from real features only roughly. In trace d the instability is buried under evictions that come from the noise of released memory, and our simulations see it only with ten times the memory; two control laws and two seeds are thin evidence for its size.</p>
+
+<p>For the benchmark table we took output lengths uniform on the integers between the floors of (1&minus;r)&ell; and (1+r)&ell;. We did not check how vLLM rounds the ends of the range. One token more or less at an end changes the law, and near a threshold that is enough to flip the verdict: with 1,024 input and 1,024 output tokens, lengths {BenchEndsUnstable} are unstable and lengths {BenchEndsStable} are stable. So read the thresholds as accurate to about one token of range, 1/&ell; in r. Without <code>--ignore-eos</code> outputs end at the end-of-sequence token and are not fixed at all.</p>
+
+<p>Nobody has refereed the proofs yet.</p>
+
+<h2 id="verification">Verification</h2>
+
+<p>Every row below is checked by <code>verify.py</code> in the repository, which exits with an error if a check fails; the counts are from its full run. Status A means proved and checked by computation, B numerical evidence without a proof, M our own measurement.</p>
+
+{{TABLE_DOSSIER}}
+
+<h2>How we made this</h2>
+
+<p>We are two engineers, not queueing theorists. We picked the question and the model and reviewed the results; the derivations, the code, the simulations and most of the writing were done with Claude, an AI system made by Anthropic, in sessions we directed. Every theorem is checked by code that anyone can run, and the tables in the paper are generated from its output. That is not the same as a referee. If you find a mistake, please open an issue on the repository or write to us.</p>
+
+<h2>Paper and code</h2>
+
+<p>The paper is <a href="https://github.com/lorebrada/research/blob/main/papers/random-output-lengths.pdf">Random Output Lengths and the Stability of Greedy KV-Cache Admission</a>. The code is in <a href="https://github.com/lorebrada/research/tree/main/code/random-output-lengths">code/random-output-lengths</a>: the criterion and the boundary curve, the certified zero counter, the C simulator, the scripts that regenerate every table and figure, and <code>verify.py</code>.</p>
+
+<pre>git clone https://github.com/lorebrada/research
+cd research/code/random-output-lengths
+pip install numpy scipy mpmath
+python verify.py          # quick checks, a couple of minutes
+python verify.py --full   # the sample sizes quoted in the paper</pre>
+
+<h2>References</h2>
+<ol class="refs">
+<li>R. Ao, J. Dong, G. Luo, D. Simchi-Levi. Service-Induced Congestion in Memory-Constrained LLM Serving. arXiv:2606.15555, 2026.</li>
+<li>C. Nie, N. Si, Z. Zhou. A Queueing-Theoretic Framework for Stability Analysis of LLM Inference with KV Cache Memory Constraints. arXiv:2605.04595, 2026.</li>
+<li>J. G. Dai, T. Deng, Y. Li, T. Peng. Throughput-Optimal Scheduling Algorithms for LLM Inference and AI Agents. arXiv:2504.07347.</li>
+<li>L. Bradanini, L. Tettamanti. The Exact Stability Region of LLM Inference under a Token Budget and a Batch-Size Limit. Preprint, 4 December 2026.</li>
+<li>W. Kwon et al. Efficient Memory Management for Large Language Model Serving with PagedAttention. SOSP 2023.</li>
+<li>P. Patel et al. Splitwise: Efficient Generative LLM Inference Using Phase Splitting. ISCA 2024 (Azure LLM inference traces).</li>
+<li>Y. Wang et al. BurstGPT: A Real-World Workload Dataset to Optimize LLM Serving Systems. KDD 2025.</li>
+<li>R. Qin et al. Mooncake: Trading More Storage for Less Computation, a KVCache-centric Architecture for Serving LLM Chatbot. FAST 2025.</li>
+<li>Y. Xiang et al. ServeGen: Workload Characterization and Generation of Large Language Model Serving in Production. arXiv:2505.09999, 2025.</li>
+<li>S. Elaydi. An Introduction to Difference Equations, 3rd edition. Springer, 2005.</li>
+<li>vLLM project. <code>vllm/benchmarks/datasets/datasets.py</code>, the datasets and defaults of <code>vllm bench serve</code>.</li>
+</ol>
+</main>
+
+<script>
+async function copyImg(id) {
+  const img = document.getElementById(id);
+  const b = document.querySelector('[data-copy="' + id + '"]');
+  const t = b.textContent;
+  try {
+    const blob = await (await fetch(img.src)).blob();
+    await navigator.clipboard.write([new ClipboardItem({[blob.type]: blob})]);
+    b.textContent = 'Copied';
+  } catch (e) {
+    b.textContent = 'Not allowed here: right-click the image';
+  }
+  setTimeout(() => { b.textContent = t; }, 2500);
+}
+// Inside the Claude artifact viewer a plain download link does nothing, so the PNG is handed over through
+// the viewer's downloads capability; opened as a standalone file, the plain links work as they are.
+(async () => {
+  if (!window.claude || typeof window.claude.use !== 'function') return;
+  let dl = null;
+  try { dl = await window.claude.use('downloads'); } catch (e) { dl = null; }
+  document.querySelectorAll('.figtools a[download]').forEach((a) => {
+    if (!dl) { a.style.display = 'none'; return; }
+    a.addEventListener('click', async (ev) => {
+      ev.preventDefault();
+      const label = a.textContent;
+      try {
+        const blob = await (await fetch(a.href)).blob();
+        await dl.save({ filename: a.getAttribute('download'), data: blob });
+      } catch (err) {
+        const code = err && err.code;
+        if (code === 'declined') return;
+        if (code === 'rate_limited') { a.textContent = 'Try again in a moment'; }
+        else { a.style.display = 'none'; return; }
+        setTimeout(() => { a.textContent = label; }, 2500);
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>

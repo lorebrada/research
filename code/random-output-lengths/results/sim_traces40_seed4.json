@@ -1,0 +1,78 @@
+[
+ {
+  "name": "servegen-offline-d",
+  "variant": null,
+  "seed": 4,
+  "M": 121312688,
+  "x_star": 39.99999981060486,
+  "slack": 0.2441815821733206,
+  "restart": {
+   "iters": 200000,
+   "completions_per_iter": 39.99625,
+   "evictions_per_iter": 59.055995,
+   "admissions_per_iter": 99.06778,
+   "lost_steps_per_iter": 698.400005,
+   "mean_used": 121311540,
+   "sd_used": 6625.3375,
+   "mean_active": 73422.3627,
+   "frac_iters_with_eviction": 0.50209,
+   "recompute_tokens_per_iter": 5593.25537,
+   "mean_evicted_stage": 11.8260645,
+   "throughput_ratio": 0.9999062547344346,
+   "recompute_per_decoded": 0.07617917980729869
+  },
+  "resume": {
+   "iters": 200000,
+   "completions_per_iter": 40.023105,
+   "evictions_per_iter": 42.000655,
+   "admissions_per_iter": 82.02964,
+   "lost_steps_per_iter": 0,
+   "mean_used": 121311537,
+   "sd_used": 6779.32263,
+   "mean_active": 72771.9894,
+   "frac_iters_with_eviction": 0.45168,
+   "recompute_tokens_per_iter": 5345.30264,
+   "mean_evicted_stage": 31.6492254,
+   "throughput_ratio": 1.0005776297376134,
+   "recompute_per_decoded": 0.07345274856537039
+  }
+ },
+ {
+  "name": "servegen-offline-d",
+  "variant": "cap spread over the last tenth",
+  "seed": 4,
+  "M": 119675456,
+  "x_star": 39.999999791484505,
+  "slack": 0.2457676692095448,
+  "restart": {
+   "iters": 200000,
+   "completions_per_iter": 40.015475,
+   "evictions_per_iter": 44.93756,
+   "admissions_per_iter": 84.948195,
+   "lost_steps_per_iter": 198.86004,
+   "mean_used": 119674143,
+   "sd_used": 7256.4048,
+   "mean_active": 72707.6186,
+   "frac_iters_with_eviction": 0.4066,
+   "recompute_tokens_per_iter": 4288.07511,
+   "mean_evicted_stage": 4.42525228,
+   "throughput_ratio": 1.000386880214904,
+   "recompute_per_decoded": 0.05897697094978159
+  },
+  "resume": {
+   "iters": 200000,
+   "completions_per_iter": 40.024285,
+   "evictions_per_iter": 42.371485,
+   "admissions_per_iter": 82.39517,
+   "lost_steps_per_iter": 0,
+   "mean_used": 119674192,
+   "sd_used": 7053.22286,
+   "mean_active": 72522.6812,
+   "frac_iters_with_eviction": 0.40294,
+   "recompute_tokens_per_iter": 4383.35938,
+   "mean_evicted_stage": 8.22853377,
+   "throughput_ratio": 1.0006071302160522,
+   "recompute_per_decoded": 0.06044122069772566
+  }
+ }
+]

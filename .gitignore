@@ -1,3 +1,5 @@
 _site/
 __pycache__/
 code/kv-cache-lower-bounds/results*.json
+code/random-output-lengths/data/
+code/random-output-lengths/sim/kvsim

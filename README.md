@@ -6,6 +6,16 @@ Papers I've written with Lorenzo Tettamanti on the theory of serving LLMs. Each 
 
 ---
 
+### [Random Output Lengths and the Stability of Greedy KV-Cache Admission](papers/random-output-lengths.pdf)
+
+Lorenzo Bradanini and Lorenzo Tettamanti · 11 December 2026 · 21 pages · [PDF](papers/random-output-lengths.pdf) · [BibTeX](#citing) · [code](code/random-output-lengths)
+
+<a href="papers/random-output-lengths.pdf"><img src="assets/fig-random-output-lengths.png" alt="Mean prompt against the critical prompt of the output-length distribution for nine public traces, on log scales: the six interactive traces lie well above the diagonal, the three ServeGen batch traces below it, one of them at an infinite critical prompt."></a>
+
+Ao, Dong, Luo and Simchi-Levi showed that a server that admits LLM requests until its KV cache is full, and evicts the least-progressed one on overflow, is unstable when every request has the same output length: it falls into eviction cycles that can waste up to half of its throughput. They asked what random output lengths do. The equilibrium is stable exactly when one power series built from the expected memory profile has no zero in the closed unit disk. Long tails never hurt, but concentration does: a narrow mode needs prompts of order E[L]³/(2π² Var L), even lengths never stabilize, and an output cap that a few percent of requests reach can make a stable workload unstable. Six public traces of interactive traffic are stable by wide margins; all three offline batch traces of Alibaba's ServeGen are unstable, each for a different one of these reasons.
+
+---
+
 ### [The Exact Stability Region of LLM Inference under a Token Budget and a Batch-Size Limit](papers/llm-stability-region.pdf)
 
 Lorenzo Bradanini and Lorenzo Tettamanti · 4 December 2026 · 21 pages · [PDF](papers/llm-stability-region.pdf) · [BibTeX](#citing)
@@ -39,6 +49,15 @@ Wang, Ye and Zhou proved that choosing when to start each request under a KV-cac
 ## Citing
 
 ```bibtex
+@misc{bradanini2026outputlengths,
+  author = {Bradanini, Lorenzo and Tettamanti, Lorenzo},
+  title  = {Random Output Lengths and the Stability of Greedy {KV}-Cache Admission},
+  year   = {2026},
+  month  = dec,
+  note   = {Preprint, 21 pages},
+  url    = {https://github.com/lorebrada/research/blob/main/papers/random-output-lengths.pdf}
+}
+
 @misc{bradanini2026stability,
   author = {Bradanini, Lorenzo and Tettamanti, Lorenzo},
   title  = {The Exact Stability Region of {LLM} Inference under a Token Budget and a Batch-Size Limit},
