@@ -54,7 +54,7 @@
 </header>
 
 <main>
-<p>Last week we put out a paper on the stability region of an inference server with a batch-size limit. While working on it we kept rereading a paper by Ruicheng Ao, Jing Dong, Gan Luo and David Simchi-Levi, <em>Service-Induced Congestion in Memory-Constrained LLM Serving</em>. It studies the scheduler that most serving engines run when nobody configures anything else: admit requests while the KV cache has room, and when it overflows, evict the request that has made the least progress.</p>
+<p>Last week we put out a paper on the stability region of an inference server with a batch-size limit. This one starts from a different paper, by Ruicheng Ao, Jing Dong, Gan Luo and David Simchi-Levi, <em>Service-Induced Congestion in Memory-Constrained LLM Serving</em>. It studies the scheduler that most serving engines run when nobody configures anything else: admit requests while the KV cache has room, and when it overflows, evict the request that has made the least progress.</p>
 
 <p>Their result is unsettling. With one prompt length and one output length, the operating point where the cache is exactly full and nothing is evicted is unstable. A small perturbation grows until the server falls into a cycle of evictions, and in that cycle it delivers a fraction (2l<sub>0</sub>&nbsp;+&nbsp;l<sub>1</sub>&nbsp;+&nbsp;1)/(2(l<sub>0</sub>&nbsp;+&nbsp;l<sub>1</sub>)) of its throughput, where l<sub>0</sub> is the prompt and l<sub>1</sub> the output length. When outputs are long that fraction tends to one half. The mechanism is synchronization. Requests admitted together finish together, the memory they release is refilled by a new batch that will also finish together, and the echo grows.</p>
 
