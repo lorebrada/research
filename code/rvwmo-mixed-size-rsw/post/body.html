@@ -1,6 +1,6 @@
 <header>
   <div class="kicker">RVWMO, Known Issues</div>
-  <h1>Mixed-Size Loads and the Gap in the RISC-V Memory Model</h1>
+  <h1>Mixed-Size Loads and the Gap in the <span style="white-space:nowrap">RISC-V</span> Memory Model</h1>
   <p class="dek">The RISC-V manual defines its memory model twice and admits that the two definitions disagree on a few mixed-size programs. It suggests a rule to close the gap. We found two tests that the rule misses, a rule that closes the gap on every mixed-size test we could generate, and two more places where the definitions disagree.</p>
   <div class="byline">Lorenzo Bradanini and Lorenzo Tettamanti &middot; 25 December 2026 &middot; {{READING}} min read &middot; <a href="https://github.com/lorebrada/research/blob/main/papers/rvwmo-mixed-size-rsw.pdf">Paper (PDF)</a> &middot; <a href="https://github.com/lorebrada/research/tree/main/code/rvwmo-mixed-size-rsw">Code and tests</a></div>
   <nav class="toc"><a href="#two">Two models</a> <a href="#issue">The known issue</a> <a href="#new1">NEW-1</a> <a href="#new2">NEW-2</a> <a href="#closure">The closure rule</a> <a href="#testing">Testing</a> <a href="#amo">AMOs</a> <a href="#rmem">rmem</a> <a href="#change">What we would change</a> <a href="#wrong">Where we might be wrong</a> <a href="#verification">Verification</a></nav>
