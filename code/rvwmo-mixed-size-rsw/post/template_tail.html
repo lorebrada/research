@@ -1,0 +1,43 @@
+
+<script>
+async function copyImg(id) {
+  const img = document.getElementById(id);
+  const b = document.querySelector('[data-copy="' + id + '"]');
+  const t = b.textContent;
+  try {
+    const blob = await (await fetch(img.src)).blob();
+    await navigator.clipboard.write([new ClipboardItem({[blob.type]: blob})]);
+    b.textContent = 'Copied';
+  } catch (e) {
+    b.textContent = 'Not allowed here: right-click the image';
+  }
+  setTimeout(() => { b.textContent = t; }, 2500);
+}
+// Inside the Claude artifact viewer a plain download link does nothing, so the PNG is handed over through
+// the viewer's downloads capability; opened as a standalone file, the plain links work as they are.
+(async () => {
+  if (!window.claude || typeof window.claude.use !== 'function') return;
+  let dl = null;
+  try { dl = await window.claude.use('downloads'); } catch (e) { dl = null; }
+  document.querySelectorAll('.figtools a[download]').forEach((a) => {
+    if (!dl) { a.style.display = 'none'; return; }
+    a.addEventListener('click', async (ev) => {
+      ev.preventDefault();
+      const label = a.textContent;
+      try {
+        const blob = await (await fetch(a.href)).blob();
+        await dl.save({ filename: a.getAttribute('download'), data: blob });
+      } catch (err) {
+        const code = err && err.code;
+        if (code === 'declined') return;
+        if (code === 'rate_limited') { a.textContent = 'Try again in a moment'; }
+        else { a.style.display = 'none'; return; }
+        setTimeout(() => { a.textContent = label; }, 2500);
+      }
+    });
+  });
+})();
+</script>
+
+</body>
+</html>

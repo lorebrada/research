@@ -1,0 +1,13 @@
+RISCV AMO-1
+"Load buffering through an AMO whose data comes from a load; the final store has no dependency on either"
+{
+uint64_t x; uint64_t y; uint64_t z;
+0:s0=x; 0:s2=z;
+1:s0=x; 1:s1=y; 1:s2=z;
+}
+ P0               | P1                    ;
+ li t1,1          | li t1,1               ;
+ lw a0,0(s0)      | lw a1,0(s2)           ;
+ fence rw,rw      | amoswap.w a2,a1,0(s1) ;
+ sw t1,0(s2)      | sw t1,0(s0)           ;
+exists (0:a0=1 /\ 1:a1=1)

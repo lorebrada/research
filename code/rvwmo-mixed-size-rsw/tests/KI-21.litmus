@@ -1,0 +1,16 @@
+RISCV KI-21
+"ISA manual, Known Issues, mixed-size RSW variant 3"
+{
+uint64_t x; uint64_t y;
+0:s0=x; 0:s1=y;
+1:s0=x; 1:s1=y;
+}
+ P0               | P1               ;
+ li t1,1          | li t1,1          ;
+ lw a0,0(s0)      | sw t1,4(s1)      ;
+ fence rw,rw      | ld a1,0(s1)      ;
+ sw t1,0(s1)      | lw a2,4(s1)      ;
+                  | xor a3,a2,a2     ;
+                  | add s0,s0,a3     ;
+                  | sw t1,0(s0)      ;
+exists (0:a0=1 /\ 1:a1=0x100000001 /\ 1:a2=1)

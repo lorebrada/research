@@ -1,0 +1,172 @@
+<header>
+  <div class="kicker">RVWMO, Known Issues</div>
+  <h1>Mixed-Size Loads and the Gap in the RISC-V Memory Model</h1>
+  <p class="dek">The RISC-V manual defines its memory model twice and admits that the two definitions disagree on a few mixed-size programs. It suggests a rule to close the gap. We found two tests that the rule misses, a rule that closes the gap on every mixed-size test we could generate, and two more places where the definitions disagree.</p>
+  <div class="byline">Lorenzo Bradanini and Lorenzo Tettamanti &middot; 25 December 2026 &middot; {{READING}} min read &middot; <a href="https://github.com/lorebrada/research/blob/main/papers/rvwmo-mixed-size-rsw.pdf">Paper (PDF)</a> &middot; <a href="https://github.com/lorebrada/research/tree/main/code/rvwmo-mixed-size-rsw">Code and tests</a></div>
+  <nav class="toc"><a href="#two">Two models</a> <a href="#issue">The known issue</a> <a href="#new1">NEW-1</a> <a href="#new2">NEW-2</a> <a href="#closure">The closure rule</a> <a href="#testing">Testing</a> <a href="#amo">AMOs</a> <a href="#rmem">rmem</a> <a href="#change">What we would change</a> <a href="#wrong">Where we might be wrong</a> <a href="#verification">Verification</a></nav>
+</header>
+
+<main>
+<p>Most of what we write here is about GPUs and the software around them. This post is about a CPU, or rather about one chapter of a document: the part of the RISC-V ISA manual that says what a multi-threaded RISC-V program can observe when its harts read and write shared memory. The model is called RVWMO, for RISC-V Weak Memory Ordering, and near the end of its appendices there is a short section called Known Issues with one entry in it.</p>
+
+<p>The entry says that the manual's two definitions of the memory model, an axiomatic one and an operational one, disagree on three small programs that load the same bytes with an 8-byte and a 4-byte load. It suggests a rule that might close the gap, and it recommends that hardware designers enforce the rule already, so that their chips stay compatible if the rule is ever adopted. We wanted to know whether the rule does the job. It doesn't quite. Working out why led us to a rule that does, at least on every test we could generate, and to two other places where the definitions disagree. The paper has the proofs; this post walks through the ideas and the tests.</p>
+
+<h2 id="two">Two definitions of one memory model</h2>
+
+<p>A memory model answers one question: for a multi-threaded program, which final states are possible? RVWMO answers it twice.</p>
+
+<p>The axiomatic definition, which is the normative one, says that an execution is allowed if there is one global order of all memory operations that contains thirteen rules of what the manual calls preserved program order, and in which every byte that a load reads comes from the latest store to that byte. The rules list what the hardware may not reorder: a store after an earlier access to the same bytes, an access whose address or data comes from an earlier load, anything across a fence or an acquire, and a few more. Tools like herd check small litmus tests against definitions of this kind, and people who prove compiler mappings correct work with them.</p>
+
+<p>The operational definition is an abstract machine. It is written up in an appendix and implemented in rmem, a tool from the Cambridge group that built similar models for Arm and POWER. Each hart fetches instructions speculatively, satisfies a load from memory or by forwarding from one of its own pending stores, restarts a load when it finds that the load may have read something incoherent, and commits stores to one shared memory. This is how hardware designers think. The manual says that the machine aims to allow exactly what the axioms allow.</p>
+
+<p>When the two disagree on a program, at least one of them misdescribes RISC-V. On programs that access each location with one size, they have been compared on thousands of litmus tests. Programs that mix sizes on the same bytes are where it gets delicate.</p>
+
+<h2 id="issue">The known issue</h2>
+
+<p>This is the second of the manual's three tests:</p>
+
+<pre>
+ Hart 0               Hart 1
+ li   t1,1            li   t1,1
+ lw   a0,0(s0)        ld   a1,0(s1)      # all 8 bytes of y
+ fence rw,rw          lw   a2,4(s1)      # the upper 4 bytes of y
+ sw   t1,0(s1)        xor  a3,a2,a2      # always 0
+                      add  s0,s0,a3      # address of x, now depends on a2
+                      sw   t1,0(s0)
+
+ Outcome:  a0 = 1,  a1 = 1,  a2 = 0
+</pre>
+
+<p>Hart 0 is an observer: it reads x, waits behind a full fence, and writes the lower four bytes of y. Hart 1 loads all eight bytes of y and then the upper four, and both loads read the upper four from the initial state. The xor of a register with itself is always zero, so the value of the second load becomes part of the address of the store to x without changing it. The question is whether hart 0 can see hart 1's store to x while hart 1's 8-byte load still sees hart 0's store to y. For that, the store to x has to become visible before the 8-byte load gets its value.</p>
+
+<p>The axioms say yes. The store to x depends on the 4-byte load through its address, so that pair is ordered. But nothing orders the 8-byte load before the 4-byte one: two loads of the same byte are ordered only when they read it from different stores, and here they read it from the same one, the initial state. So there is a legal global order in which the 4-byte load and the store to x come first, hart 0 runs, and the 8-byte load comes last.</p>
+
+<p>The machine says no. A load cannot finish while an older load that overlaps it is still unsatisfied, because the older one might still read a different value for the shared bytes and force the younger one to restart. The store to x cannot commit before its address is final, which needs the 4-byte load to finish. And the 8-byte load cannot get hart 0's value before hart 0 has read x, which needs the store. That is a cycle, so the outcome is forbidden.</p>
+
+<p>The manual's suggested fix adds an edge to preserved program order: a load a comes before a store b if some load m between them reads a byte of a, with no store to that byte in between, and m comes before b in preserved program order. In herd's notation, <code>(po-loc &amp; rsw);ppo;[W]</code>. In the test above, m is the 4-byte load, the store depends on it, and the rule puts the 8-byte load before the store, which forbids the outcome.</p>
+
+<h2 id="new1">NEW-1</h2>
+
+<p>The rule asks for m to precede b in one step of preserved program order. What blocks the store in the machine is not one step: it is a chain of instructions, each of which waits for the one before it to finish. So the natural place to look for a counterexample is a chain that the axioms see as two edges.</p>
+
+<pre>
+ Hart 0               Hart 1
+ li   t1,1            li   t1,1
+ lw   a0,0(s0)        ld   a1,0(s1)      # (d) all 8 bytes of y
+ fence rw,rw          lw   a2,4(s1)      # (e) the upper 4 bytes of y
+ sw   t1,0(s1)        addi t2,a2,1
+                      sw   t2,0(s3)      # (f) z := (e) + 1
+                      lw   a3,0(s3)      # (g) reads it back by forwarding
+                      xor  a4,a3,a3
+                      add  s0,s0,a4
+                      sw   t1,0(s0)      # (h) address depends on (g)
+
+ Outcome:  a0 = 1,  a1 = 1,  a2 = 0,  a3 = 1
+</pre>
+
+<p>The value of the 4-byte load, plus one, is stored to z, read back by a load that gets it by forwarding from that store, and turned into the address of the final store. In preserved program order the 4-byte load comes before the reload by rule 12, which covers a load that reads from a store that depends on an earlier load, and the reload comes before the final store by rule 9. There is no single edge from the 4-byte load to the final store. Rule 13 provides such a shortcut for address dependencies; nothing provides one for store forwarding.</p>
+
+{{FIG_NEW1}}
+
+<p>So the suggested rule adds one edge, from the 8-byte load to the store to z, and that edge does not close the cycle. The paper gives a global order that satisfies every axiom and the rule, and shows that iterating the rule to a fixpoint adds nothing. The machine forbids the outcome for the same reason as before: the 4-byte load can't finish, so the store to z can't commit, so the reload can't finish, so the final store can't commit.</p>
+
+<h2 id="new2">NEW-2</h2>
+
+<p>The obvious repair is to let m reach b through a path of preserved-program-order edges instead of a single one. That handles NEW-1. It does not handle the next test, which puts a second mixed-size pair in the middle of the chain.</p>
+
+<pre>
+ Hart 1 (hart 0 as before)
+ ld   a1,0(s1)      # (d) all 8 bytes of y
+ lw   a2,4(s1)      # (e) the upper 4 bytes of y
+ addi t2,a2,1
+ sw   t2,0(s2)      # (f) lower 4 bytes of z := (e) + 1
+ ld   a3,0(s2)      # (g) all of z: lower half forwarded from (f), upper half initial
+ lw   a4,4(s2)      # (i) the upper 4 bytes of z, initial
+ xor  a5,a4,a4
+ add  s0,s0,a5
+ sw   t1,0(s0)      # (h) address depends on (i)
+
+ Outcome:  a0 = 1,  a1 = 1,  a2 = 0,  a3 = 1,  a4 = 0
+</pre>
+
+<p>Now the value of the first 4-byte load goes into the lower half of z. An 8-byte load of z takes that half from the store by forwarding and the upper half from memory, and a 4-byte load of the upper half reads the same initial bytes; its value becomes the final address. In preserved program order, (e) reaches the 8-byte load of z and stops there, because the two loads of z read their shared bytes from the same write and nothing orders them.</p>
+
+<p>In the machine the chain doesn't stop. While (d) is unsatisfied, (e) might be restarted; if it is, so are the store to z and the 8-byte load of z that read from it. A load that might be restarted keeps every younger overlapping load from finishing, exactly as in the original issue, so (i) cannot finish and the final store cannot commit.</p>
+
+<p>There is one subtlety. The appendix defines when an instruction is safe from restarts by asking whether satisfying an older load again could restart it, without saying which write that new satisfaction would read. rmem, in both of its versions, treats the write as unknown, and that is the reading under which NEW-2 is forbidden. If the condition looked only at what memory holds at that moment, NEW-2 would be allowed. NEW-1 does not depend on this, because there the older load has no value at all.</p>
+
+<h2 id="closure">The closure rule</h2>
+
+<p>Both arguments have one shape. An unfinished load makes every younger load that overlaps it unable to finish, and every edge of preserved program order hands that state to the next instruction, until a store cannot commit. Steps between overlapping loads and steps of preserved program order can alternate. So the rule that matches is a closure: a store must follow, in the global memory order, every memory operation from which it can be reached by a path of preserved-program-order steps and overlapping-load steps. In herd's notation it is <code>(ppo | ovl)+;[W]</code>, where <code>ovl</code> relates two loads of the same hart that share a byte with no store to it between them.</p>
+
+<p>This relation is bigger than the manual's, so the first worry is that it forbids something RVWMO allows today in ordinary code. It doesn't. We prove that for any program in which overlapping accesses always have the same address and size, which covers the whole official non-mixed-size test suite and nearly all software, the closure rule allows exactly the executions that RVWMO allows. The proof takes a legal global order and moves loads earlier, one at a time, until the rule holds, without changing any value that is read. What makes it work is that when two loads with the same footprint read the same write, every reason the later one has to come late is also a reason for the earlier one, with one exception, an address dependency, and for that one rule 13 already puts the source before every later store.</p>
+
+<p>The second worry is the other direction: does the machine really enforce the closure rule? The paper goes through the rules one by one and shows how each kind of edge passes the blocked state along in the machine. That is an argument at the level of the manual's transitions, not a machine-checked proof.</p>
+
+<h2 id="testing">Testing it</h2>
+
+<p>Arguments about memory models go wrong in small ways, so we wanted both definitions in executable form. herd, the usual tool for the axioms, rejects mixed-size RISC-V tests outright with a message that mixed mode is not implemented for RISC-V. So we wrote a checker of the RVWMO axioms that works byte by byte, and we reimplemented rmem's machine by transcribing its source, in both of the versions described below. On the official suite of non-mixed-size tests, the checker reproduces herd's recorded results on {ValAxSame} tests and the machine reproduces rmem's on {ValFlatMSame}. The few remaining differences are explained in the paper: five store-conditional tests on which herd makes an assumption that rmem doesn't, and one stale recorded result.</p>
+
+<p>Then we generated {NAll} mixed-size tests: a structured family of {NF} variations on the known issue, a family of {NK} with two mixed-size pairs in a chain, and {NR} random tests. For each test we computed the set of final states under every model and compared the sets.</p>
+
+{{FIG_RESULTS}}
+
+{{TABLE_RESULTS}}
+
+<p>The base axioms disagree with the machine on {AllBase} tests, always by allowing more. The manual's rule fixes most of them and leaves {AllL}; following paths leaves {AllP}. The closure rule agrees with the machine on every test of both structured families. On the random tests it disagrees on {RAmo}, and those have nothing to do with mixed sizes.</p>
+
+<h2 id="amo">An AMO fed by a load</h2>
+
+<pre>
+ Hart 0               Hart 1
+ li   t1,1            li   t1,1
+ lw   a0,0(s0)        lw   a1,0(s2)
+ fence rw,rw          amoswap.w a2,a1,0(s1)   # the AMO's data comes from the load
+ sw   t1,0(s2)        sw   t1,0(s0)           # depends on nothing
+
+ Outcome:  a0 = 1,  a1 = 1
+</pre>
+
+<p>This is load buffering, the classic test in which each hart reads one location and then writes another, with an AMO in the middle of hart 1 that takes its data from the load. Nothing orders the load or the AMO before the final store, so the axioms allow both loads to read 1.</p>
+
+<p>The machine forbids it, for a reason that sits in its commit rule. A store may commit only after every older load instruction has issued its read. An AMO counts as a load instruction, and the Sail description of an AMO reads its data register before it reads memory, so the AMO cannot issue its read until the load has a value, and the store waits behind it. rmem's source has the same condition, with a comment saying that it is there to simplify the other checks, and the manual has a note saying that the condition follows from the others. That is true for plain loads and stores, and not for an AMO fed by a load.</p>
+
+<p>We found one test in the official suite with an AMO fed by a load, and there the final store depends on the AMO, so it cannot show the difference. All {RAmo} of our random disagreements have this pattern, and when we let a store commit once every older AMO has announced its address, they agree as well. Since the axioms are the normative definition, we think the machine is the one to change. Hardware that waits the way the machine does is simply stronger than RVWMO, which is allowed.</p>
+
+<h2 id="rmem">rmem since 2021</h2>
+
+<p>In January 2021 two commits to rmem changed how it treats older loads that are partly satisfied: only their unsatisfied bytes count now. With that change, the third test of the known issue, in which the 8-byte load takes half of its bytes from an earlier store of its own hart, becomes allowed. The manual still lists it as forbidden by the operational model. In our tests the 2021 version allows more than the 2018 one on {FRmem} of the structured tests and {RRmem} of the random ones, and on none of the two-pair tests, and it never allows anything that the base axioms forbid. So today the manual describes one machine and the tool it points to implements another. Our closure rule matches the 2018 machine. Which one RISC-V intends is for its memory model task group to decide.</p>
+
+<h2 id="change">What we would change</h2>
+
+<p>In the manual: replace the suggested rule with the closure rule, or state the closure as an axiom; say which write the restart condition of the machine is about, since the prose leaves it open and NEW-2 depends on it; choose between the 2018 and the 2021 semantics; relax the AMO commit condition or document it; and add these tests to the official suite. They are in our repository in herd's format, with both models and the generators.</p>
+
+<p>In hardware: a design that enforces the manual's rule only through a direct edge should be checked against NEW-1 and NEW-2. A design that, like the machine, never lets a load finish before every older overlapping load has its data, and never commits anything that depends on an unfinished load, enforces the closure rule for the same reasons the machine does.</p>
+
+<h2 id="wrong">Where we might be wrong</h2>
+
+<p>Our machine is a transcription of rmem, not rmem. We could not build rmem in our environment, so its mixed-size behaviour in these tests rests on our reading of the code. It matches rmem's recorded results on every non-mixed-size test, but those don't exercise the mixed-size logic.</p>
+
+<p>The three theorems have proofs, and nobody has refereed them. The argument that the machine enforces the closure rule is an argument, not a proof.</p>
+
+<p>Everything here is about naturally aligned accesses. Both definitions split misaligned accesses into smaller operations, in different ways, and we did not test them.</p>
+
+<p>Agreement on {NAll} generated tests is evidence, not equivalence. A chain shape that none of our generators produces could still separate the closure rule from the machine.</p>
+
+<h2 id="verification">Verification</h2>
+
+<p>Status A: proved in the paper and checked by both models. B: follows from the manual's text and rmem's source, and checked by our models. M: measured with our models.</p>
+
+{{TABLE_DOSSIER}}
+
+<h2>References</h2>
+<ol class="refs">
+<li>RISC-V International. <em>The RISC-V Instruction Set Manual, Volume I</em>, chapter on RVWMO and its appendix, section Known Issues. <a href="https://github.com/riscv/riscv-isa-manual">github.com/riscv/riscv-isa-manual</a>, commit 2c95522.</li>
+<li>C. Pulte, S. Flur, W. Deacon, J. French, S. Sarkar, P. Sewell. Simplifying ARM concurrency: multicopy-atomic axiomatic and operational models for ARMv8. POPL 2018. <a href="https://doi.org/10.1145/3158107">doi:10.1145/3158107</a></li>
+<li>S. Flur, S. Sarkar, C. Pulte, K. Nienhuis, L. Maranget, K. E. Gray, A. Sezgin, M. Batty, P. Sewell. Mixed-size concurrency: ARM, POWER, C/C++11, and SC. POPL 2017. <a href="https://doi.org/10.1145/3009837.3009839">doi:10.1145/3009837.3009839</a></li>
+<li>J. Alglave, L. Maranget, M. Tautschnig. Herding cats: modelling, simulation, testing, and data mining for weak memory. TOPLAS 36(2), 2014. <a href="https://doi.org/10.1145/2627752">doi:10.1145/2627752</a></li>
+<li>rmem. <a href="https://github.com/rems-project/rmem">github.com/rems-project/rmem</a>, commits 9ffc32f and 32ee498 (January 2021).</li>
+<li>RISC-V litmus tests, with recorded herd and rmem results. <a href="https://github.com/litmus-tests/litmus-tests-riscv">github.com/litmus-tests/litmus-tests-riscv</a></li>
+<li>Sail RISC-V model. <a href="https://github.com/riscv/sail-riscv">github.com/riscv/sail-riscv</a></li>
+</ol>
+</main>

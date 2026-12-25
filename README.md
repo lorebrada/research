@@ -1,8 +1,18 @@
 # Research
 
-Papers I've written with Lorenzo Tettamanti on the theory of serving LLMs. Each one takes a question that a recent paper left open and answers it, with proofs and with code that checks the numbers. We wrote them outside any university and nobody has refereed them yet, so please read them as preprints. If you find a mistake, open an issue or write to me at lorenzolollobrada@gmail.com.
+Papers I've written with Lorenzo Tettamanti on the theory of serving LLMs and on the RISC-V memory model. Each one takes an open question, from a recent paper or a specification, and answers it, with proofs and with code that checks the numbers. We wrote them outside any university and nobody has refereed them yet, so please read them as preprints. If you find a mistake, open an issue or write to me at lorenzolollobrada@gmail.com.
 
 [![checks](https://github.com/lorebrada/research/actions/workflows/checks.yml/badge.svg)](https://github.com/lorebrada/research/actions/workflows/checks.yml) &nbsp; The same list as a page: [lorebrada.github.io/research](https://lorebrada.github.io/research/)
+
+---
+
+### [Closing the Mixed-Size RSW Gap in the RISC-V Memory Model](papers/rvwmo-mixed-size-rsw.pdf)
+
+Lorenzo Bradanini and Lorenzo Tettamanti · 25 December 2026 · 16 pages · [PDF](papers/rvwmo-mixed-size-rsw.pdf) · [BibTeX](#citing) · [code](code/rvwmo-mixed-size-rsw)
+
+<a href="papers/rvwmo-mixed-size-rsw.pdf"><img src="assets/fig-rvwmo-mixed-size-rsw.png" alt="Number of generated mixed-size tests on which a version of the RVWMO axioms and the operational model allow different final states: 1,499 for the base axioms, 345 with the rule that the RISC-V manual suggests, 73 with its transitive version and 9 with the closure rule, all nine explained by an unrelated AMO issue."></a>
+
+The RISC-V manual defines its memory model twice, by axioms and by an abstract machine, and admits that the two disagree on three mixed-size litmus tests, in which an 8-byte and a 4-byte load read the same bytes from the same write. It suggests a new rule to close the gap and asks hardware designers to enforce it already. The rule is not enough: one new test slips past it through store-to-load forwarding, and another slips past its transitive version. A closure rule allows exactly what the machine allows on all 13,800 mixed-size tests we generated, apart from nine that exposed an unrelated disagreement about AMOs, and it provably changes nothing for programs without mixed-size overlap. rmem, the tool that implements the machine, changed its mixed-size semantics in 2021 and now allows one of the manual's three tests.
 
 ---
 
@@ -49,6 +59,15 @@ Wang, Ye and Zhou proved that choosing when to start each request under a KV-cac
 ## Citing
 
 ```bibtex
+@misc{bradanini2026rvwmo,
+  author = {Bradanini, Lorenzo and Tettamanti, Lorenzo},
+  title  = {Closing the Mixed-Size RSW Gap in the RISC-V Memory Model},
+  year   = {2026},
+  month  = dec,
+  note   = {Preprint, 16 pages},
+  url    = {https://github.com/lorebrada/research/blob/main/papers/rvwmo-mixed-size-rsw.pdf}
+}
+
 @misc{bradanini2026outputlengths,
   author = {Bradanini, Lorenzo and Tettamanti, Lorenzo},
   title  = {Random Output Lengths and the Stability of Greedy {KV}-Cache Admission},

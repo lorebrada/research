@@ -1,0 +1,17 @@
+RISCV KI-19
+"ISA manual, Known Issues, mixed-size RSW variant 1"
+{
+uint64_t x; uint64_t y; uint64_t z;
+0:s0=x; 0:s1=y;
+1:s0=x; 1:s1=y; 1:s2=z;
+}
+ P0               | P1                        ;
+ li t1,1          | li t1,1                   ;
+ lw a0,0(s0)      | lw a1,0(s1)               ;
+ fence rw,rw      | amoswap.w.rl a2,t1,0(s2)  ;
+ sw t1,0(s1)      | ld a3,0(s2)               ;
+                  | lw a4,4(s2)               ;
+                  | xor a5,a4,a4              ;
+                  | add s0,s0,a5              ;
+                  | sw t1,0(s0)               ;
+exists (0:a0=1 /\ 1:a1=1 /\ 1:a2=0 /\ 1:a3=1 /\ 1:a4=0)

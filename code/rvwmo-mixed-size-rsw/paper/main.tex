@@ -1,0 +1,508 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1.05in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+\usepackage{enumitem}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\newcommand{\po}{<_{\mathsf{po}}}
+\newcommand{\gmo}{<_{\mathsf{g}}}
+\newcommand{\ppo}{\mathrel{\mathsf{ppo}}}
+\newcommand{\ovl}{\mathrel{\mathsf{ovl}}}
+\newcommand{\fp}{\operatorname{fp}}
+\newcommand{\RW}{\textsf{RVWMO}}
+\newcommand{\insn}[1]{\texttt{#1}}
+\newcommand{\Rl}{\ensuremath{\mathsf{L}}}
+\newcommand{\Rp}{\ensuremath{\mathsf{P}}}
+\newcommand{\Rs}{\ensuremath{\mathsf{C}}}
+
+\input{numbers.tex}
+
+\title{Closing the Mixed-Size RSW Gap in the RISC-V Memory Model}
+\author{Lorenzo Bradanini \and Lorenzo Tettamanti}
+\date{25 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+The RISC-V memory model, RVWMO, is defined by axioms in the ISA manual, and an appendix gives an operational model that is meant to allow exactly the same behaviours. The manual lists one known exception: a family of mixed-size litmus tests in which a wide load and a narrow load read the same bytes from the same write. The axioms allow these outcomes and the operational model forbids them. To close the gap the manual suggests a new rule of preserved program order, and it recommends that implementers enforce the rule already, for forward compatibility. We show that the suggested rule is not enough. A test in which the narrow load's value reaches the final store through store-to-load forwarding is allowed by RVWMO with the rule, also when the rule is iterated to a fixpoint, and forbidden by the operational model. A second test, with another mixed-size pair in the middle of the chain, defeats the rule even when its single step of preserved program order is replaced by a path of such steps. We propose a closure rule instead: a store must follow in the global memory order every memory operation from which it can be reached by a path of preserved-program-order steps and steps between overlapping loads. We prove that the closure rule changes nothing for programs in which overlapping accesses have the same footprint, we give an argument that the operational model enforces it, and on \NAll\ generated mixed-size tests RVWMO with the closure rule allows exactly the final states that the operational model allows, apart from \RAmo\ tests that fail for an unrelated reason. That reason is a second finding: the operational model forbids a load-buffering outcome, with no mixed-size access in it, in which an AMO takes its data from a load, because a store may commit only after every older AMO has issued its read. A third is that rmem, the tool that implements the operational model, changed its mixed-size semantics in January 2021 and now allows the third test of the manual's known issue. For the experiments we wrote a byte-granular checker of the RVWMO axioms, the first we know of that handles mixed-size tests, and a reimplementation of the operational model that reproduces rmem's recorded results on \ValFlatMSame\ of \ValFlatMCompared\ tests. The proofs have not been refereed.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+
+RVWMO, the memory model of RISC-V, is defined in the unprivileged ISA manual by a global memory order, thirteen rules of preserved program order and three axioms~\cite{riscvmanual}. An appendix of the same manual describes an operational model in the style of the Flat model of Pulte et al.~\cite{pulte2018}, an abstract machine with out-of-order and speculative execution that, in the manual's words, aims to admit exactly the same extensional behaviour as the axioms. The two presentations serve different readers. Hardware designers reason with a machine that issues, satisfies, restarts and commits instructions; tools such as herd~\cite{alglave2014} and compilers' correctness arguments use the axioms. When the two disagree, one of them is wrong about RISC-V.
+
+The manual records one disagreement, in a section called \emph{Known Issues} under the title \emph{Mixed-size RSW}. Its three litmus tests, reproduced in \cref{sec:issue}, share a pattern: a hart loads eight bytes and then four of the same bytes, both loads read those bytes from the same write, and the value of the narrow load decides the address of a later store. The axioms allow the outcome in which the store becomes visible before the wide load is satisfied; the operational model forbids it. The manual proposes to add ``something like'' a new rule of preserved program order, which we call rule~\Rl\ and state in \cref{sec:issue}, writes it in herd syntax as \texttt{(po-loc \& rsw);ppo;[W]}, and recommends that implementers enforce it now, so that they stay compatible if the rule is adopted. The text is unchanged at the latest commit of the manual that we checked~\cite{riscvmanual}.
+
+Mixed-size accesses are not exotic. Lock words whose bytes and halfwords are updated separately, unions, packed structures and byte-wise copies all produce them; the generic queued spinlock of Linux, for one, updates 8-bit and 16-bit parts of a 32-bit lock word. A designer who follows the manual's recommendation, and a tool writer who wants an axiomatic model that matches the operational one, both need to know whether rule~\Rl\ is the right rule. We answer that it is not, and we give one that is.
+
+\paragraph{Contributions.}
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+\item \emph{Rule~\Rl\ does not close the gap} (\cref{thm:new1}). In the test NEW-1 the narrow load's value reaches the final store through a store and a load that reads it by forwarding. RVWMO with rule~\Rl\ allows the outcome, also when the rule is iterated to a fixpoint, and the operational model forbids it.
+\item \emph{Neither does its transitive version} (\cref{thm:new2}). Replacing the single step of preserved program order in rule~\Rl\ by a path of such steps, rule~\Rp, fixes NEW-1 but not NEW-2, where a second mixed-size pair sits in the middle of the chain.
+\item \emph{A closure rule} (\cref{sec:closure}). Rule~\Rs\ requires a store to follow, in the global memory order, every memory operation from which a path of preserved-program-order steps and overlapping-load steps reaches it. We prove that rule~\Rs\ changes no outcome of a program whose overlapping accesses have equal footprints (\cref{thm:conservative}), so it does not touch the non-mixed-size behaviour that RISC-V software relies on, and we give a transition-by-transition argument that the operational model enforces it (\cref{prop:sound}).
+\item \emph{Exact agreement on \NAll\ tests} (\cref{sec:experiments}). On two structured families and a random sample of mixed-size tests, RVWMO with rule~\Rs\ allows exactly the final states that the operational model allows, in both directions, on every test except \RAmo\ random tests that fail for the reason of item~5. The base axioms disagree with the operational model on \AllBase\ tests, rule~\Rl\ on \AllL\ and rule~\Rp\ on \AllP.
+\item \emph{An AMO discrepancy outside mixed-size} (\cref{sec:amo}). The operational model forbids a load-buffering outcome in which an AMO takes its data from a load and a later, unrelated store becomes visible first, because a store commits only after every older load instruction has issued its read, and the AMO's pseudocode reads its data register before it reads memory. The axioms allow the outcome. No test of the official RISC-V litmus suite exercises the case.
+\item \emph{rmem has drifted from the manual} (\cref{sec:rmem}). Two commits of January 2021 changed rmem's mixed-size semantics; with them, the third test of the known issue, which the manual still lists as forbidden by the operational model, is allowed.
+\item \emph{Two executable models} (\cref{sec:models}). herd reports that mixed mode is not implemented for RISC-V, so we wrote a byte-granular checker of the RVWMO axioms and reimplemented rmem's operational model in both versions. On the official non-mixed-size suite they reproduce herd's and rmem's recorded results on \ValAxSame\ and \ValFlatMSame\ tests, and every disagreement left is explained.
+\end{enumerate}
+
+\paragraph{What this is not.} We consider naturally aligned accesses only; misaligned ones, which both presentations split into smaller operations, are outside our tests. Our operational model is a reimplementation of rmem's code, checked against rmem's recorded results on non-mixed-size tests; we could not build rmem itself, so its mixed-size behaviour rests on our reading of the code. The agreement of \cref{sec:experiments} is evidence over bounded families of tests, not a proof of equivalence, and \cref{prop:sound} is an argument at the level of the manual's transitions, not a mechanised proof. We are two engineers outside academia, and the paper was produced with heavy help from an AI system, as \cref{sec:ai} explains.
+
+\section{Background}\label{sec:background}
+
+\subsection{RVWMO}\label{sec:rvwmo}
+
+A candidate execution of a litmus test consists of the memory operations of each hart in program order~$\po$, a reads-from relation that gives, for every byte that a load reads, the store that wrote it (or the initial state), and a total order~$\gmo$ on all memory operations, the global memory order. A naturally aligned load, store or AMO is one memory operation; an AMO is both a load and a store. We write $\fp(a)$ for the set of bytes that $a$ accesses. An execution is allowed if $\gmo$ contains the preserved program order $\ppo$ of \cref{tab:ppo} and satisfies three axioms. The \emph{load value axiom} says that each byte of a load returns the value written to that byte by the store that is latest in $\gmo$ among the stores that write it and precede the load in $\gmo$ or in program order. The \emph{atomicity axiom} constrains paired LR and SC instructions, and the \emph{progress axiom} is vacuous on finite tests. Mixed-size tests make the load value axiom per byte: one load can return different bytes from different stores.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}r p{0.86\linewidth}@{}}
+\toprule
+& $a \ppo b$ if $a \po b$ and \dots \\
+\midrule
+1 & $b$ is a store and $a$ and $b$ access overlapping bytes\\
+2 & $a$ and $b$ are loads, they both read a byte $x$, no store between them writes $x$, and they read $x$ from different stores\\
+3 & $a$ is an AMO or SC, $b$ is a load, and $b$ reads a value written by $a$\\
+4 & a fence between $a$ and $b$ orders them\\
+5--7 & $a$ has an acquire annotation; $b$ has a release annotation; both have RCsc annotations\\
+8 & $a$ is an LR paired with the SC $b$\\
+9--11 & $b$ has a syntactic address dependency on $a$; a data dependency; $b$ is a store with a control dependency on $a$\\
+12 & $b$ is a load, and a store $s$ between $a$ and $b$ that has an address or data dependency on $a$ wrote a value that $b$ reads\\
+13 & $b$ is a store, and some instruction between $a$ and $b$ has an address dependency on $a$\\
+\bottomrule
+\end{tabular}
+\caption{The thirteen rules of preserved program order of RVWMO, abridged from~\cite{riscvmanual}. Loads, LR and AMOs are loads; stores, SC and AMOs are stores.}\label{tab:ppo}
+\end{table}
+
+We need one more relation. For memory operations $a \po m$ of the same hart that both read memory, write $a \ovl m$ if there is a byte $x \in \fp(a)\cap\fp(m)$ that no store between $a$ and $m$ in program order writes. Rule~2 orders exactly those pairs $a \ovl m$ that read some such byte from different stores; the pairs that read every such byte from the same store are the \emph{read-same-write} (RSW) pairs, and nothing in RVWMO orders them.
+
+\subsection{The known issue}\label{sec:issue}
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l l @{\hspace{2.5em}} l l@{}}
+\toprule
+\multicolumn{2}{@{}l}{Hart 0} & \multicolumn{2}{l}{Hart 1}\\
+\midrule
+ & \insn{li t1,1} & & \insn{li t1,1}\\
+(a) & \insn{lw a0,0(s0)} & (d) & \insn{ld a1,0(s1)}\\
+(b) & \insn{fence rw,rw} & (e) & \insn{lw a2,4(s1)}\\
+(c) & \insn{sw t1,0(s1)} & & \insn{xor a3,a2,a2}\\
+ & & & \insn{add s0,s0,a3}\\
+ & & (f) & \insn{sw t1,0(s0)}\\
+\midrule
+\multicolumn{4}{@{}l}{Outcome: \texttt{a0=1}, \texttt{a1=1}, \texttt{a2=0}; \texttt{s0} holds $x$, \texttt{s1} holds $y$ in both harts.}\\
+\bottomrule
+\end{tabular}
+\caption{The second test of the manual's known issue (KI-20): allowed by the axioms, forbidden by the operational model.}\label{tab:ki20}
+\end{table}
+
+\Cref{tab:ki20} shows the second of the three tests. Hart~1 loads eight bytes of $y$ with (d) and the upper four with (e); the value of (e), which the \insn{xor} turns into zero, is the offset of the store (f) to $x$. In the outcome, (a) reads the 1 that (f) wrote, (d) reads in its lower bytes the 1 that (c) wrote, and (d) and (e) read the upper bytes from the initial state. The axioms allow it: (e) precedes (f) by rule~9, (a) precedes (c) by rule~4, and no rule orders (d), because (d) and (e) read their common bytes from the same write. The order (e), (f), (a), (c), (d) satisfies every axiom. In the operational model (e) cannot finish while the older overlapping load (d) is unsatisfied, (f) cannot commit before its address is fully determined, and so (f) cannot become visible before (c), which needs (a), which needs (f). The first test, KI-19, adds an AMO with a release annotation in front of the pair; the third, KI-21, lets hart~1 store to the upper bytes of $y$ first, so that both loads read them from that store by forwarding.
+
+The manual's suggested rule, in our notation, is:
+
+\begin{definition}[Rule~\Rl]\label{def:L}
+$a \ppo b$ if $a$ is a load, $b$ is a store, and there is a load $m$ with $a \ovl m$ and $m \ppo b$.
+\end{definition}
+
+Since rule~2 already orders the pairs $a\ovl m$ that read from different writes, rule~\Rl\ adds an edge only through RSW pairs, which is what the herd form \texttt{(po-loc \& rsw);ppo;[W]} says. In KI-20, $d \ovl e$ and $e \ppo f$, so the rule orders (d) before (f) and forbids the outcome. Whether $m \ppo b$ refers to the old or to the extended preserved program order is left open; we call the second reading, the least fixpoint, rule~\Rl$^{*}$.
+
+\subsection{The operational model}\label{sec:op}
+
+The operational model keeps, for each hart, a tree of instruction instances fetched in program order, and a flat memory shared by all harts. A load instruction issues one memory load operation per naturally aligned access; it is satisfied by forwarding from older unpropagated stores of its own hart and, for the remaining bytes, from memory. A satisfied load can be restarted when the model discovers a coherence violation; it then reads again. A store is first committed, then propagated to memory, after which other harts can read it. An instruction that is \emph{finished} can no longer be restarted. Two conditions of the manual's appendix matter here.
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+\item \emph{Finishing a load} $i$ requires, for every older instruction $i'$ that overlaps the bytes $i$ read and that no store in between covers, that the memory load operations of $i'$ that overlap those bytes are satisfied and that $i'$ is non-restartable.
+\item \emph{Non-restartable} is defined by quantifying over every unpropagated store and every non-finished older load, and over each memory load operation of such a load ``even if mlo is already satisfied'': an instruction is non-restartable if no such transition would restart it. rmem evaluates the condition with the satisfying write unknown, so that a non-finished older load makes every younger load restartable that read an overlapping byte from a write not made by an instruction in between.
+\end{itemize}
+A store commits only when, among other conditions, its own data and address are fully determined, every older memory access has a fully determined footprint, and every older load instruction has issued its memory load operations. A register written by a load is fully determined only once the load is finished.
+
+rmem~\cite{rmem} implements this model, and the RISC-V results recorded in the official litmus suite~\cite{litmusriscv} come from it. On 14 and 16 January 2021, commits \texttt{9ffc32f} and \texttt{32ee498} of rmem, titled ``Trying to fix Flat mixed-size, to be like Flowing'' and ``Trying to fix load-finish'', changed both conditions above to look only at the unsatisfied slices of older loads. We call the two versions Flat-2018, which the manual describes, and Flat-2021, which rmem's master branch implements. Unless we say otherwise, ``the operational model'' means Flat-2018.
+
+\section{Two executable models}\label{sec:models}
+
+\paragraph{Axiomatic.} herd, the standard tool for axiomatic models, answers that mixed mode is not implemented for RISC-V when it is given a mixed-size test, so we wrote a checker of the RVWMO axioms that works byte by byte. It builds the memory operations of each hart, places them one at a time in a global memory order by depth-first search, and fixes the store that each byte of a load reads when the load is placed, by the load value axiom. Rules of preserved program order that depend on reads-from (2, 3 and 12) are checked as soon as both ends are known, the atomicity axiom on the per-byte coherence order, and the search is memoised on the set of placed operations, the coherence order and reads-from. Rules~\Rl, \Rl$^{*}$, \Rp\ and~\Rs\ are options. The checker covers the RV64 integer instructions that litmus tests use, loads and stores of 1 to 8 bytes, LR/SC, AMOs, all fences including \insn{fence.tso}, and the acquire and release annotations, with the RCpc reading of the annotated loads and stores (\insn{lw.aq}, \insn{sw.rl}) that the historical suite uses or the RCsc reading of Zalasr.
+
+\paragraph{Operational.} We reimplemented the thread subsystem of rmem's Flat model by transcribing its Lem functions (candidate conditions, restart roots, finish and commit conditions) to Python, with the instruction steps of the Sail RISC-V model~\cite{sailriscv}: an AMO reads its address register, announces its write footprint, reads its data register, then reads and writes memory. Both Flat-2018 and Flat-2021 are options. An exhaustive search over transitions, with the eager transitions closed after each step, gives every final state.
+
+\paragraph{Validation.} \Cref{tab:validation} compares both models with the results recorded in the official suite~\cite{litmusriscv} for its non-mixed-size tests. The axiomatic checker reproduces herd's final states on \ValAxSame\ of the \ValAxCompared\ tests it handles. Of the six others, five are LR/SC tests in which herd assumes that a store-conditional to another address than its load-reserved always fails, whereas rmem and our model let it succeed, as the ISA permits when the reservation set covers both addresses; on the sixth, PPOCA, the recorded herd result is not what the current herd~\cite{herd} gives, and our checker gives the current herd's four states. The operational model reproduces rmem's final states on \ValFlatMSame\ of \ValFlatMCompared\ tests with Flat-2018 and on \ValFlatRSame\ with Flat-2021; on PPOCA both give the states of the current herd rather than the recorded rmem result. Running the axiomatic checker with rules~\Rl, \Rl$^{*}$, \Rp\ or~\Rs\ gives the same comparison with herd on every one of the \ValAxCompared\ tests, as \cref{thm:conservative} predicts. Neither tool can check our mixed-size results directly, which is why we wrote both models: on mixed-size tests each is checked only against the other and against hand proofs.
+
+\input{table_validation.tex}
+
+\section{NEW-1 and the suggested rule}\label{sec:new1}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_new1.png}
+\caption{NEW-1. The narrow load (e) reads bytes 4--7 of $y$ from the initial state, as the wide load (d) does; its value, plus one, is stored to $z$ by (f), read back by forwarding by (g), and turned into the address of (h). Edges of preserved program order are labelled with their rule. Rule~\Rl\ adds only the edge from (d) to (f); the cycle through (d), (h), (a), (c) is closed only by an edge from (d) to (h), which the operational model enforces and rule~\Rl\ does not. Outcome: \texttt{a0=1}, \texttt{a1=1}, \texttt{a2=0}, \texttt{a3=1}.}\label{fig:new1}
+\end{figure}
+
+\begin{theorem}\label{thm:new1}
+The outcome of NEW-1 (\cref{fig:new1}, listed in \cref{app:tests}) is allowed by RVWMO with rule~\Rl\ and with rule~\Rl$^{*}$, and forbidden by the operational model, in both Flat-2018 and Flat-2021.
+\end{theorem}
+
+\begin{proof}
+Name the memory operations as in the figure: (a) the load of $x$, (c) the four-byte store to $y$ on hart~0, and on hart~1 the loads (d) of bytes 0--7 and (e) of bytes 4--7 of $y$, the store (f) of bytes 0--3 of $z$, the load (g) of the same bytes and the store (h) to $x$. In the outcome, (a) reads (h), (d) reads (c) in bytes 0--3 and the initial state in bytes 4--7, (e) reads the initial state and (g) reads (f).
+
+\emph{Axioms.} The base preserved program order of hart~1 is $e \ppo f$ (rule~10), $e \ppo g$ (rule~12, through $f$) and $g \ppo h$ (rule~9). Rule~2 orders neither (d) and (e), which read bytes 4--7 from the same write, nor any other pair; rule~13 does not order (e) before (h), because neither (f) nor (g) has an address dependency on (e). On hart~0, $a \ppo c$ by rule~4. The only pair $a' \ovl m$ is (d, e), and the only store that (e) precedes in preserved program order is (f), so rule~\Rl\ adds the single edge $d \ppo f$; no new pair arises, so this is also the fixpoint~\Rl$^{*}$. The order
+\[ e,\; g,\; h,\; a,\; c,\; d,\; f \]
+contains every edge. By the load value axiom (e) reads the initial state, since no store to $y$ precedes it; (g) reads (f), which precedes it in program order, and gets $0+1=1$; (a) reads (h); (d) reads (c) in bytes 0--3 and the initial state in bytes 4--7, so $\texttt{a1}=1$. There is no LR or SC. The outcome is allowed.
+
+\emph{Operational model.} Consider any trace that reaches the outcome. Only (h) writes 1 to $x$, so (a) is satisfied after (h) is propagated; (c) commits only after the fence (b) is finished, which needs (a) finished, so (c) is propagated after (a) is satisfied. Only (c) writes 1 to bytes 0--3 of $y$, and hart~1 has no older store to forward from, so the single memory load operation of (d) is satisfied after (c) is propagated; nothing older than (d) on hart~1 can restart it, so this is its only satisfaction. Now (e) finishes only after the overlapping operation of (d) is satisfied (the finish condition, which in Flat-2021 also applies because all of (d) is unsatisfied before then). The store (f) commits only once its data is fully determined, that is, after (e) finishes; and (g), which reads (f) by forwarding, finishes only after (f) has fully determined data or has propagated, so also after (e) finishes. Finally (h) commits only after its address, computed from (g), is fully determined, so after (g) finishes. Putting this together, the propagation of (c) precedes the satisfaction of (d), which precedes the finishing of (e), of (g) and the commit and propagation of (h), which precedes the satisfaction of (a) and the propagation of (c): a contradiction.
+\end{proof}
+
+The proof shows where rule~\Rl\ falls short. The operational model blocks the final store because every instruction between (e) and (h) waits for (e) to finish, through a data dependency, a store that cannot commit, and a load that cannot finish while it forwards from that store. Preserved program order sees this chain as two edges, $e \ppo g$ by rule~12 and $g \ppo h$ by rule~9, but there is no single edge from (e) to (h): rule~13, which shortcuts address dependencies, has no counterpart for store forwarding. Rule~\Rl\ looks for a single edge.
+
+\section{NEW-2 and paths of preserved program order}\label{sec:new2}
+
+The obvious repair is to follow paths.
+
+\begin{definition}[Rule~\Rp]
+$a \ppo b$ if $a$ is a load, $b$ is a store, and there is a load $m$ with $a \ovl m$ and $m \ppo^{+} b$.
+\end{definition}
+
+Rule~\Rp\ forbids NEW-1, since $e \ppo g \ppo h$. It still misses NEW-2, which puts a second mixed-size pair in the middle of the chain:
+
+\begin{table}[h]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l l @{\hspace{2.5em}} l l@{}}
+\toprule
+\multicolumn{2}{@{}l}{Hart 0} & \multicolumn{2}{l}{Hart 1}\\
+\midrule
+ & \insn{li t1,1} & & \insn{li t1,1}\\
+(a) & \insn{lw a0,0(s0)} & (d) & \insn{ld a1,0(s1)}\\
+(b) & \insn{fence rw,rw} & (e) & \insn{lw a2,4(s1)}\\
+(c) & \insn{sw t1,0(s1)} & & \insn{addi t2,a2,1}\\
+ & & (f) & \insn{sw t2,0(s2)}\\
+ & & (g) & \insn{ld a3,0(s2)}\\
+ & & (i) & \insn{lw a4,4(s2)}\\
+ & & & \insn{xor a5,a4,a4}\\
+ & & & \insn{add s0,s0,a5}\\
+ & & (h) & \insn{sw t1,0(s0)}\\
+\midrule
+\multicolumn{4}{@{}l}{Outcome: \texttt{a0=1}, \texttt{a1=1}, \texttt{a2=0}, \texttt{a3=1}, \texttt{a4=0}; \texttt{s0}, \texttt{s1}, \texttt{s2} hold $x$, $y$, $z$.}\\
+\bottomrule
+\end{tabular}
+\caption{NEW-2: allowed by RVWMO with rule~\Rp, forbidden by the operational model.}\label{tab:new2}
+\end{table}
+
+\begin{theorem}\label{thm:new2}
+The outcome of NEW-2 (\cref{tab:new2}) is allowed by RVWMO with rule~\Rp, also when the rule is extended to chains $a \ovl a_1 \ovl \dots \ovl m$ of overlapping loads, and forbidden by the operational model, in both Flat-2018 and Flat-2021.
+\end{theorem}
+
+\begin{proof}
+In the outcome, (d) reads (c) in bytes 0--3 and the initial state in bytes 4--7 of $y$, (e) reads the initial state, (g) reads (f) in bytes 0--3 of $z$ and the initial state in bytes 4--7, (i) reads the initial state and (a) reads (h).
+
+\emph{Axioms.} On hart~1, $e \ppo f$ (rule~10), $e \ppo g$ (rule~12) and $i \ppo h$ (rule~9). Rule~2 orders neither (d) and (e) nor (g) and (i): each pair reads its common bytes from one write. Rule~12 does not order (e) before (i), because (i) reads nothing that (f) wrote, and no other rule applies. The pairs are $d \ovl e$ and $g \ovl i$, with no chains. The stores that (e) reaches by paths of preserved program order are just (f), since (g) has no successor; (i) reaches (h). Rule~\Rp\ adds $d \ppo f$ and $g \ppo h$. The order
+\[ e,\; g,\; i,\; h,\; a,\; c,\; d,\; f \]
+contains all edges. By the load value axiom (e) and (i) read the initial state, (g) reads $0+1=1$ in bytes 0--3 from (f), which precedes it in program order, and the initial state in bytes 4--7, so $\texttt{a3}=1$; (a) reads (h) and (d) reads (c) and the initial state. The outcome is allowed.
+
+\emph{Operational model.} As in \cref{thm:new1}, (d) is satisfied exactly once, after (c) is propagated, and (c) is propagated after (h) is. Until (d) is satisfied, (e) is restartable: in Flat-2018 because (d) is not finished and could be satisfied by a write to bytes 4--7 other than the one (e) read, and in Flat-2021 because the unsatisfied slices of (d) overlap the read of (e). A restart of (e) restarts its dependents, (f) through its data and (g), which read from (f). So until (d) is satisfied, (g) is restartable, and (i) cannot finish: its finish condition requires the older load (g), which overlaps bytes 4--7 of $z$ with no store in between, to be non-restartable. The store (h) commits only after (i) finishes. Hence the propagation of (c) precedes the satisfaction of (d), the finishing of (i), and the commit and propagation of (h), which precedes the propagation of (c): a contradiction.
+\end{proof}
+
+\begin{remark}
+The second half of the proof uses the reading of ``non-restartable'' that rmem implements in both versions, where the write that would satisfy an older load is unknown. If the condition were read with the current contents of memory only, (e) would not be restartable while memory still holds the initial bytes, (i) could finish, and NEW-2 would be allowed. That reading is not safe in general, since memory can change before the older load is satisfied, and no tool implements it; but the prose of the appendix does not exclude it, and the manual should say which write it means. NEW-1 does not depend on the reading, since there the older load is unsatisfied.
+\end{remark}
+
+\section{A closure rule}\label{sec:closure}
+
+The operational argument of the two proofs has one shape: an unfinished load makes every overlapping younger load restartable or unable to finish, and each kind of preserved-program-order edge carries that state forward to the next instruction, until a store cannot commit. Overlapping-load steps and preserved-program-order steps can alternate. The rule that matches is therefore a closure.
+
+\begin{definition}[Rule~\Rs]\label{def:C}
+If $b$ is a store and there is a path from $a$ to $b$ of steps of $\ppo$ and of $\ovl$, then $a \gmo b$.
+\end{definition}
+
+Equivalently, $\gmo$ contains $(\ppo \cup \ovl)^{+};[W]$ in addition to $\ppo$; in herd syntax, with a relation \texttt{ovl} for the overlapping-load pairs, one would add \texttt{(ppo|ovl)+;[W]} to the relations that must be acyclic. Rule~\Rs\ is the least fixpoint of rule~\Rp\ in which the path from $m$ may itself use the new edges, and it contains rules~\Rl, \Rl$^{*}$ and~\Rp. A path that ends in a store ends with a $\ppo$ step, since $\ovl$ only reaches loads. Rule~\Rs\ forbids NEW-2, where $d \ovl e \ppo g \ovl i \ppo h$, and every outcome that the weaker rules forbid.
+
+\subsection{Conservativity}
+
+Call a program \emph{uniform} if any two memory operations of it that access a common byte access the same bytes. The non-mixed-size tests of the RISC-V suite are uniform, and so is most software. The next theorem says that the closure rule never constrains a uniform program; it therefore cannot break code written for RVWMO as it stands, and an implementation of RVWMO needs no change for such code.
+
+\begin{theorem}\label{thm:conservative}
+Let a program with naturally aligned accesses be uniform. A candidate execution of it, given by its reads-from relation and coherence order, is allowed by RVWMO if and only if it is allowed by RVWMO with rule~\Rs. The same holds for rules~\Rl, \Rl$^{*}$ and~\Rp.
+\end{theorem}
+
+The direction from rule~\Rs\ to RVWMO is trivial, and the weaker rules sit in between. For the other direction we move loads earlier in the global memory order. Two facts about uniform programs come first.
+
+\begin{lemma}\label{lem:uniform}
+In a uniform program: (i) a load returns all of its bytes from one store, or all from the initial state; (ii) if $a \ovl m$, then $\fp(a)=\fp(m)$, no store between $a$ and $m$ accesses $\fp(a)$, and either $a \ppo m$ by rule~2 or $a$ and $m$ read from the same store.
+\end{lemma}
+
+\begin{proof}
+(i) Every store that writes a byte of a load writes all of its bytes, so for every byte the stores that the load value axiom considers are the same set, and it picks the same one. (ii) The footprints overlap, so they are equal; a store between $a$ and $m$ that wrote some byte of the footprint would write the byte $x$ of the definition of $\ovl$; and if $a$ and $m$ read $x$ from different stores, rule~2 applies. Otherwise they read $x$, and by (i) every byte, from the same store.
+\end{proof}
+
+\begin{lemma}\label{lem:transfer}
+In a uniform program, let $u \ovl v$ be loads that read from the same store, with $u$ neither an AMO nor carrying an acquire annotation, and let $c \ppo u$. Then $c \ppo v$, or $u$ has an address dependency on $c$ and $c \ppo b$ for every store $b$ after $u$ in program order.
+\end{lemma}
+
+\begin{proof}
+By the rule that gives $c \ppo u$. Rules 1, 8, 10, 11 and 13 order an operation before a store, and $u$ is not one. \emph{Rule~2:} $c$ and $u$ read a byte $y$ from different stores with no store to $y$ in between; $v$ reads $y$ from the same store as $u$, and by \cref{lem:uniform} no store between $u$ and $v$ writes $y$, so rule~2 gives $c \ppo v$. \emph{Rule~3:} $u$ reads from the AMO or SC $c$, so $v$ does too. \emph{Rule~4:} the fence that orders $c$ before the load $u$ lies between $c$ and the load $v$. \emph{Rule~5:} $c$ has an acquire annotation. \emph{Rules~6 and~7:} in RVWMO a load with a release or RCsc annotation has an acquire annotation (LR with \texttt{aq}, Zalasr loads, and under Ztso every load), which is excluded. \emph{Rule~9:} $u$ is an instruction between $c$ and $b$ with an address dependency on $c$, so rule~13 gives $c \ppo b$. \emph{Rule~12:} a store $s$ between $c$ and $u$ that depends on $c$ wrote what $u$ reads, so $v$ reads from $s$ too.
+\end{proof}
+
+\begin{proof}[Proof of \cref{thm:conservative}]
+Let $\gmo$ be a global memory order of the execution that satisfies RVWMO. For a load $u$, let $S(u)$ be the set of stores $b$ such that $u \ovl v$ for some $v$ and $v$ reaches $b$ by a path of $\ppo$ and $\ovl$ steps. Rule~\Rs\ holds if $u \gmo b$ for all loads $u$ and all $b\in S(u)$: decompose any path at its first $\ovl$ step and use that $\gmo$ contains $\ppo$. We process the loads of each hart in reverse program order and, when needed, move the current load $u$ earlier; stores never move and every other load keeps its place, so reads-from and the coherence order are unchanged. We keep two invariants: $\gmo$ satisfies RVWMO, and every load $x$ processed so far satisfies $x \gmo b$ for all $b \in S(x)$.
+
+Suppose some $b \in S(u)$ precedes $u$, let $b_0$ be the earliest such store in $\gmo$, and let $u \ovl v$ with $v$ reaching $b_0$. Then $v \neq b_0$, since a store that overlaps $u$ follows it by rule~1, and every operation on the path follows $u$ in program order. If the path has an $\ovl$ step, let $x_1 \ovl y_1$ be the first; then $v \ppo^{*} x_1$ and $b_0 \in S(x_1)$, and $x_1$, a later load, was processed, so $v \gmo x_1 \gmo b_0$; otherwise $v \ppo^{+} b_0$. Either way $v \gmo b_0$. Now $u$ and $v$ read from the same store, for otherwise $u \ppo v$ by rule~2 and $u \gmo v \gmo b_0 \gmo u$. The load $u$ is not an AMO: an AMO $u$ precedes every younger load $v$ that reads its bytes with no store in between, by rule~3 if $v$ reads from $u$ and otherwise because $v$ reads from a later store of another hart. Nor has $u$ an acquire annotation, for then $u \ppo b_0$ by rule~5.
+
+Move $u$ to the position immediately before $b_0$. Every $c \ppo u$ precedes $b_0$ by \cref{lem:transfer}: either $c \ppo v$ and $c \gmo v \gmo b_0$, or $c \ppo b_0$. Every successor of $u$ stays after it. The store $w$ that $u$ reads, which $v$ also reads, either precedes $v$ in $\gmo$, and so $b_0$, or precedes $v$ in program order and then also $u$, since no store between $u$ and $v$ writes the footprint. So $w$ is still among the stores that the load value axiom considers for $u$, and since that set has only shrunk and $w$ was its latest element, $u$ still reads $w$. The load value axiom for other loads and the atomicity axiom depend only on the stores and on reads-from, which have not changed. Afterwards $u$ precedes every store of $S(u)$: those that followed it still do, and those that preceded it were not earlier than $b_0$. The processed loads and all stores have kept their places, so both invariants hold. When every load has been processed, $\gmo$ satisfies RVWMO and rule~\Rs.
+\end{proof}
+
+\subsection{The operational model and rule~\Rs}
+
+\begin{proposition}\label{prop:sound}
+In every trace of the operational model (Flat-2018) on naturally aligned accesses, if $b$ is a store and there is a path of $\ppo$ and $\ovl$ steps from $a$ to $b$, then $a$ is satisfied for the last time before any part of $b$ is propagated.
+\end{proposition}
+
+\begin{proof}[Argument]
+Call a load \emph{settled} when its memory load operation is satisfied and the load is non-restartable; a settled load is not restarted again, so its last satisfaction precedes any later event. Call a store \emph{open} until it has propagated. We claim that in every state, if a load $x$ is not settled and $x\ovl y$ or $x \ppo y$, then $y$ is not settled (if a load) or open (if a store), and that a store that is open blocks the same way along its own $\ppo$ edges. The proposition follows by induction along the path, since at the moment $b$ propagates $b$ is not open, so $a$ is settled. The claim holds step by step:
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+\item \emph{$x \ovl y$ and rule~2.} A non-settled $x$ is not finished, so the non-restartability condition, which considers its memory load operation with an unknown write, makes $y$ restartable if $y$ read the common byte from a write not made in between, which $\ovl$ guarantees; and $y$ cannot finish until $x$ is satisfied and non-restartable.
+\item \emph{Rule~1.} An overlapping younger store cannot propagate while an older overlapping load is unsatisfied or restartable, or an older overlapping store unpropagated.
+\item \emph{Rule~3.} A load does not forward from an AMO or SC, so it reads the value only after the AMO or SC has propagated.
+\item \emph{Rules~4--8.} A fence finishes only after the older instructions of its predecessor kind finish; a younger load cannot be satisfied, nor a younger store commit, until then, and under \insn{fence r,r} rmem lets a load be satisfied early but restarts it with the older loads. Acquire, release, RCsc and LR/SC pairing work the same way through the finishing of the older instruction.
+\item \emph{Rules~9--11.} A register written by an unfinished load is not fully determined; an instruction that reads it is restarted with the load, cannot finish, and, if a store, cannot commit.
+\item \emph{Rule~12.} The store $s$ that depends on $x$ is restarted with $x$; a load that forwarded from $s$ is restarted with $s$ and cannot finish while $s$ has neither propagated nor fully determined data and address.
+\item \emph{Rule~13.} A store commits only when every older memory access has a fully determined footprint. \qedhere
+\end{itemize}
+\end{proof}
+
+The comparison of the two models places each load at its last satisfaction and each store at its propagation, so \cref{prop:sound} says that every execution of the operational model satisfies rule~\Rs. It does not by itself give the inclusion of the operational model in the axiomatic one, for which we know no proof for mixed-size accesses; \cref{sec:experiments} tests it.
+
+\section{Experiments}\label{sec:experiments}
+
+We generated three sets of mixed-size tests, ran every model on every test, and compared the sets of final states, projected on every register that a load writes and on all of memory.
+
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+\item \emph{Family F} (\NF\ tests) varies the shape of the known issue. Hart~0 is the observer of \cref{tab:ki20}. Hart~1 has an optional store to bytes 4--7 of $y$ in front, as in KI-21; one of six load pairs, four mixed-size (8 and 4 bytes, with the narrow load at either end or inside; 8 and 2 bytes) and two of equal size as controls; an optional middle instruction (none, \insn{fence r,r}, or an AMO to $z$); a chain of up to two links from six kinds (an address dependency to a load; a data dependency into a store and a load that reads it by forwarding; an address dependency into a store and a forwarding load; a data dependency into an AMO and a load of its location; \insn{fence r,r} and a load; a control dependency and a load); and one of six ways to reach the final store (address, data and control dependencies, \insn{fence r,w}, a store-release, and an address dependency into an unrelated load followed by the store).
+\item \emph{Family K} (\NK\ tests) puts a second mixed-size pair on $z$ between the first pair and the final store, as in NEW-2, joined to the first pair by a forwarded store, an AMO, a fence or an address dependency, with up to one more link.
+\item \emph{Random} (\NR\ tests) pairs one of five observers with a hart of three to seven random instructions: loads and stores of 2, 4 and 8 bytes at random offsets of two locations, AMOs, fences of five kinds, and random address and data dependencies, ending in a store to $x$ that may depend on an earlier load.
+\end{itemize}
+
+\Cref{tab:results} and \cref{fig:results} give, for each axiomatic variant, the number of tests in which its set of final states differs from that of the operational model. In every such test the axiomatic set is the larger one: the operational model never allowed a state that base RVWMO forbids. Rule~\Rl\ removes most of the base model's surplus and rule~\Rp\ more, but each leaves tests behind; rule~\Rl$^{*}$ and the variant of rule~\Rp\ that closes chains of overlapping loads made no difference on any test, so we do not list them. Rule~\Rs\ agrees with the operational model on every test of families F and K. On the random tests it disagrees on \RAmo, and these are exactly the tests that the AMO issue of \cref{sec:amo} explains: with the commit condition of \cref{sec:amo} relaxed, rule~\Rs\ agrees with the operational model on all \NR, while the base model still differs on \RBaseFix.
+
+\input{table_results.tex}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_results.png}
+\caption{Number of generated mixed-size tests whose final states differ between an axiomatic variant and the operational model (Flat-2018), by family. Hatched: the random tests explained by the AMO commit condition of \cref{sec:amo}, which no variant of the mixed-size rule can fix. Rule~\Rs\ leaves only those. \NAll\ tests in total.}\label{fig:results}
+\end{figure}
+
+\section{Two more discrepancies}\label{sec:more}
+
+\subsection{AMO data and store commit}\label{sec:amo}
+
+\begin{table}[h]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l l @{\hspace{2.5em}} l l@{}}
+\toprule
+\multicolumn{2}{@{}l}{Hart 0} & \multicolumn{2}{l}{Hart 1}\\
+\midrule
+ & \insn{li t1,1} & & \insn{li t1,1}\\
+(a) & \insn{lw a0,0(s0)} & (d) & \insn{lw a1,0(s2)}\\
+(b) & \insn{fence rw,rw} & (e) & \insn{amoswap.w a2,a1,0(s1)}\\
+(c) & \insn{sw t1,0(s2)} & (f) & \insn{sw t1,0(s0)}\\
+\midrule
+\multicolumn{4}{@{}l}{Outcome: \texttt{a0=1}, \texttt{a1=1}; \texttt{s0}, \texttt{s1}, \texttt{s2} hold $x$, $y$, $z$.}\\
+\bottomrule
+\end{tabular}
+\caption{AMO-1: a load-buffering test with no mixed-size access. Allowed by the axioms, forbidden by the operational model.}\label{tab:amo}
+\end{table}
+
+AMO-1 (\cref{tab:amo}) is the load-buffering shape with an AMO in the middle of hart~1, whose data register comes from the load (d). The axioms allow the outcome: $d \ppo e$ by rule~10, but nothing orders (d) or (e) before the store (f), which has no dependency and does not overlap either, so the order (f), (a), (c), (d), (e) satisfies them. In the operational model, condition~10 of the transition that commits a store requires every older load instruction to have issued its memory load operations, and an AMO is a load instruction. The Sail pseudocode of an AMO~\cite{sailriscv} reads its data register \texttt{rs2} before it issues the read, so (e) issues its read only once (d) has returned a value, which in the outcome is after (c) has propagated, which is after (a), which reads (f). So (f) cannot commit in time, and the outcome is forbidden. rmem's commit condition has the same requirement, and its comment says that it is there ``to simplify the rest of the checks''; a note in the manual claims that conditions 9 and~10 follow from condition~8, or will after some eager transitions, which is true for loads and stores but not for an AMO whose data comes from an unsatisfied load.
+
+We found a single test of the official suite in which an AMO takes its data from a load, and there the final store depends on the AMO, so both models forbid it for the ordinary reason. \RAmo\ of our \NR\ random tests contain the pattern, and they are exactly the random tests on which RVWMO with rule~\Rs\ and the operational model disagree. When we let a store commit once every older AMO has announced its footprint, without waiting for its data register, those tests agree too. Since the axioms are the normative definition, we think the operational model and rmem should be relaxed in this way; an implementation that waits, as the model does, is merely stronger than RVWMO.
+
+\subsection{rmem since 2021}\label{sec:rmem}
+
+The two rmem commits of January 2021 replaced, in the finish condition and in the restart roots, the memory load operations of older non-finished loads by their unsatisfied slices. With that change KI-21, the third test of the manual's known issue, is allowed: the wide load takes bytes 4--7 from the older store by forwarding, its unsatisfied slice (bytes 0--3) does not overlap the narrow load, so the narrow load can finish and the final store can commit. The manual still presents KI-21 as forbidden by the operational model. Flat-2021 allows more than Flat-2018 on \FRmem\ tests of family F and on \RRmem\ of the random tests, and on none of family K, and it never allows a state that base RVWMO forbids; KI-19, KI-20, NEW-1 and NEW-2 stay forbidden. Rule~\Rs\ is the counterpart of Flat-2018 and not of Flat-2021. We have not derived an axiomatic counterpart of Flat-2021; it would have to treat the bytes that a load reads by forwarding differently from the others, so it would depend on reads-from. Which semantics RISC-V intends is a decision for its memory model task group; today the manual and the tool that the manual cites disagree.
+
+\section{Related work}\label{sec:related}
+
+The operational model of the manual descends from the Flat model of Pulte et al.~\cite{pulte2018}, who gave axiomatic and operational models of ARMv8 and proved them equivalent, and from the operational models of POWER and ARM by Sarkar et al.~\cite{sarkar2011} and Flur et al.~\cite{flur2016}. Flur et al.~\cite{flur2017} extended these operational models to mixed-size accesses for ARM and POWER and studied mixed-size C/C++11 and SC. Alglave et al.~\cite{alglave2014} introduced herd and the cat language in which the RISC-V axioms are distributed, and later described Arm's own model in cat~\cite{alglave2021}. Isla~\cite{armstrong2021} combines axiomatic models with full Sail ISA semantics. TriCheck~\cite{trippel2017} applied full-stack memory-model verification to the draft RISC-V memory model and found problems in it; Promising-ARM/RISC-V~\cite{pulte2019} is a simpler and faster operational model; IMM~\cite{podkopaev2019} is an intermediate model through which compilation mappings to hardware are proved correct. We are not aware of earlier work on the mixed-size known issue beyond the manual's own text.
+
+\section{Conclusion}\label{sec:conclusion}
+
+The rule that the RISC-V manual suggests for the mixed-size RSW issue would leave the axioms weaker than the operational model, and an implementation that enforces exactly that rule, as the manual recommends, could still show the outcomes of NEW-1 and NEW-2, which a model that closes the gap forbids. Our recommendations to the memory model task group are:
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+\item replace the suggested rule by rule~\Rs, or state it as an axiom: a store follows in the global memory order every memory operation that reaches it through steps of preserved program order and between overlapping loads;
+\item say which write the non-restartability condition of the operational model quantifies over, and decide between the Flat-2018 semantics that the manual describes and the Flat-2021 semantics that rmem implements;
+\item relax the commit condition for older AMOs in the operational model and in rmem, or document the extra ordering;
+\item add KI-19 to KI-21, NEW-1, NEW-2 and AMO-1, and the generated families, to the official litmus suite.
+\end{enumerate}
+For hardware, rule~\Rs\ follows from the operational model's own finish condition: a load does not finish before every older load that overlaps it has its data, and nothing that depends on it commits before it finishes. An implementation that enforces rule~\Rl\ only for a direct edge of preserved program order should check the chains of NEW-1 and NEW-2; for uniform programs rule~\Rs\ changes nothing. The code, the tests and every result in this paper are public in the repository that accompanies it.
+
+\section{How this paper was made}\label{sec:ai}
+
+We are two engineers, not memory-model researchers. The paper was produced with Claude, an AI system made by Anthropic, in a session we started: the choice of the open problem, the two executable models, the search for counterexamples, the proofs and the writing were done by the model, and we take responsibility for publishing them. The models were checked against the recorded results of herd and rmem on the official suite, the counterexamples by both models and by hand, and every number in the tables is generated by the scripts in the repository from the raw results. The proofs of \cref{thm:new1,thm:new2,thm:conservative} are complete as far as we can tell, but they have not been refereed, and \cref{prop:sound} is an argument, not a proof.
+
+\begin{thebibliography}{99}\small
+
+\bibitem{riscvmanual}
+RISC-V International.
+\newblock \emph{The RISC-V Instruction Set Manual, Volume~I: Unprivileged Architecture}.
+\newblock Chapter ``RVWMO Memory Consistency Model'' and appendix ``Formal Memory Model Specifications'', including the section ``Known Issues''. Source at \url{https://github.com/riscv/riscv-isa-manual}, commit \texttt{2c95522} (20 December 2026).
+
+\bibitem{pulte2018}
+C.~Pulte, S.~Flur, W.~Deacon, J.~French, S.~Sarkar, and P.~Sewell.
+\newblock Simplifying ARM concurrency: multicopy-atomic axiomatic and operational models for ARMv8.
+\newblock \emph{Proc.\ ACM Program.\ Lang.}, 2(POPL):19:1--19:29, 2018.
+\newblock \href{https://doi.org/10.1145/3158107}{doi:10.1145/3158107}.
+
+\bibitem{flur2016}
+S.~Flur, K.~E. Gray, C.~Pulte, S.~Sarkar, A.~Sezgin, L.~Maranget, W.~Deacon, and P.~Sewell.
+\newblock Modelling the ARMv8 architecture, operationally: concurrency and ISA.
+\newblock In \emph{POPL 2016}, pages 608--621.
+\newblock \href{https://doi.org/10.1145/2837614.2837615}{doi:10.1145/2837614.2837615}.
+
+\bibitem{flur2017}
+S.~Flur, S.~Sarkar, C.~Pulte, K.~Nienhuis, L.~Maranget, K.~E. Gray, A.~Sezgin, M.~Batty, and P.~Sewell.
+\newblock Mixed-size concurrency: ARM, POWER, C/C++11, and SC.
+\newblock In \emph{POPL 2017}, pages 429--442.
+\newblock \href{https://doi.org/10.1145/3009837.3009839}{doi:10.1145/3009837.3009839}.
+
+\bibitem{sarkar2011}
+S.~Sarkar, P.~Sewell, J.~Alglave, L.~Maranget, and D.~Williams.
+\newblock Understanding POWER multiprocessors.
+\newblock In \emph{PLDI 2011}, pages 175--186.
+\newblock \href{https://doi.org/10.1145/1993498.1993520}{doi:10.1145/1993498.1993520}.
+
+\bibitem{alglave2014}
+J.~Alglave, L.~Maranget, and M.~Tautschnig.
+\newblock Herding cats: modelling, simulation, testing, and data mining for weak memory.
+\newblock \emph{ACM Trans.\ Program.\ Lang.\ Syst.}, 36(2):7:1--7:74, 2014.
+\newblock \href{https://doi.org/10.1145/2627752}{doi:10.1145/2627752}.
+
+\bibitem{alglave2021}
+J.~Alglave, W.~Deacon, R.~Grisenthwaite, A.~Hacquard, and L.~Maranget.
+\newblock Armed cats: formal concurrency modelling at Arm.
+\newblock \emph{ACM Trans.\ Program.\ Lang.\ Syst.}, 43(2):8:1--8:54, 2021.
+\newblock \href{https://doi.org/10.1145/3458926}{doi:10.1145/3458926}.
+
+\bibitem{armstrong2021}
+A.~Armstrong, B.~Campbell, B.~Simner, C.~Pulte, and P.~Sewell.
+\newblock Isla: integrating full-scale ISA semantics and axiomatic concurrency models.
+\newblock In \emph{CAV 2021}, LNCS 12759, pages 303--316.
+\newblock \href{https://doi.org/10.1007/978-3-030-81685-8_14}{doi:10.1007/978-3-030-81685-8\_14}.
+
+\bibitem{trippel2017}
+C.~Trippel, Y.~A. Manerkar, D.~Lustig, M.~Pellauer, and M.~Martonosi.
+\newblock TriCheck: memory model verification at the trisection of software, hardware, and ISA.
+\newblock In \emph{ASPLOS 2017}, pages 119--133.
+\newblock \href{https://doi.org/10.1145/3037697.3037719}{doi:10.1145/3037697.3037719}.
+
+\bibitem{pulte2019}
+C.~Pulte, J.~Pichon-Pharabod, J.~Kang, S.-H. Lee, and C.-K. Hur.
+\newblock Promising-ARM/RISC-V: a simpler and faster operational concurrency model.
+\newblock In \emph{PLDI 2019}, pages 1--15.
+\newblock \href{https://doi.org/10.1145/3314221.3314624}{doi:10.1145/3314221.3314624}.
+
+\bibitem{podkopaev2019}
+A.~Podkopaev, O.~Lahav, and V.~Vafeiadis.
+\newblock Bridging the gap between programming languages and hardware weak memory models.
+\newblock \emph{Proc.\ ACM Program.\ Lang.}, 3(POPL):69:1--69:31, 2019.
+\newblock \href{https://doi.org/10.1145/3290382}{doi:10.1145/3290382}.
+
+\bibitem{rmem}
+rmem: an exploration tool for concurrency models.
+\newblock \url{https://github.com/rems-project/rmem}, commit \texttt{b2d3463} (May 2025); commits \texttt{9ffc32f} and \texttt{32ee498} (January 2021).
+
+\bibitem{herd}
+herdtools7.
+\newblock \url{https://github.com/herd/herdtools7}, commit \texttt{42ebda1} (24 December 2026).
+
+\bibitem{litmusriscv}
+RISC-V litmus tests, with recorded results of herd and rmem.
+\newblock \url{https://github.com/litmus-tests/litmus-tests-riscv}, commit \texttt{08728ed} (May 2026).
+
+\bibitem{sailriscv}
+Sail RISC-V formal specification.
+\newblock \url{https://github.com/riscv/sail-riscv}; AMO semantics in \texttt{model/riscv\_insts\_aext.sail} (2020), now \texttt{model/extensions/A/zaamo\_insts.sail}.
+
+\end{thebibliography}
+
+\appendix
+
+\section{Tests}\label{app:tests}
+
+The tests in herd's litmus format, as they are in the repository.
+
+\noindent\begin{minipage}{\linewidth}\small
+\begin{verbatim}
+RISCV NEW-1
+{ uint64_t x; uint64_t y; uint64_t z;
+  0:s0=x; 0:s1=y; 1:s0=x; 1:s1=y; 1:s3=z; }
+ P0               | P1               ;
+ li t1,1          | li t1,1          ;
+ lw a0,0(s0)      | ld a1,0(s1)      ;
+ fence rw,rw      | lw a2,4(s1)      ;
+ sw t1,0(s1)      | addi t2,a2,1     ;
+                  | sw t2,0(s3)      ;
+                  | lw a3,0(s3)      ;
+                  | xor a4,a3,a3     ;
+                  | add s0,s0,a4     ;
+                  | sw t1,0(s0)      ;
+exists (0:a0=1 /\ 1:a1=1 /\ 1:a2=0 /\ 1:a3=1)
+\end{verbatim}
+\end{minipage}
+
+
+\noindent\begin{minipage}{\linewidth}\small
+\begin{verbatim}
+RISCV NEW-2
+{ uint64_t x; uint64_t y; uint64_t z;
+  0:s0=x; 0:s1=y; 1:s0=x; 1:s1=y; 1:s2=z; }
+ P0               | P1               ;
+ li t1,1          | li t1,1          ;
+ lw a0,0(s0)      | ld a1,0(s1)      ;
+ fence rw,rw      | lw a2,4(s1)      ;
+ sw t1,0(s1)      | addi t2,a2,1     ;
+                  | sw t2,0(s2)      ;
+                  | ld a3,0(s2)      ;
+                  | lw a4,4(s2)      ;
+                  | xor a5,a4,a4     ;
+                  | add s0,s0,a5     ;
+                  | sw t1,0(s0)      ;
+exists (0:a0=1 /\ 1:a1=1 /\ 1:a2=0 /\ 1:a3=1 /\ 1:a4=0)
+\end{verbatim}
+\end{minipage}
+
+
+\noindent\begin{minipage}{\linewidth}\small
+\begin{verbatim}
+RISCV AMO-1
+{ uint64_t x; uint64_t y; uint64_t z;
+  0:s0=x; 0:s2=z; 1:s0=x; 1:s1=y; 1:s2=z; }
+ P0               | P1                    ;
+ li t1,1          | li t1,1               ;
+ lw a0,0(s0)      | lw a1,0(s2)           ;
+ fence rw,rw      | amoswap.w a2,a1,0(s1) ;
+ sw t1,0(s2)      | sw t1,0(s0)           ;
+exists (0:a0=1 /\ 1:a1=1)
+\end{verbatim}
+\end{minipage}
+
+
+
+
+\end{document}

@@ -8,6 +8,23 @@
 #   code      optional folder with the code that comes with the paper
 
 [[paper]]
+id = "rvwmo-mixed-size-rsw"
+title = "Closing the Mixed-Size RSW Gap in the RISC-V Memory Model"
+authors = ["Lorenzo Bradanini", "Lorenzo Tettamanti"]
+date = "2026-12-25"
+date_text = "25 December 2026"
+pages = 16
+bibkey = "bradanini2026rvwmo"
+code = "code/rvwmo-mixed-size-rsw"
+figure_alt = "Number of generated mixed-size tests on which a version of the RVWMO axioms and the operational model allow different final states: 1,499 for the base axioms, 345 with the rule that the RISC-V manual suggests, 73 with its transitive version and 9 with the closure rule, all nine explained by an unrelated AMO issue."
+summary = """
+The RISC-V manual defines its memory model twice, by axioms and by an abstract machine, and admits that the two disagree on three mixed-size litmus tests, in which an 8-byte and a 4-byte load read the same bytes from the same write. It suggests a new rule to close the gap and asks hardware designers to enforce it already. The rule is not enough: one new test slips past it through store-to-load forwarding, and another slips past its transitive version. A closure rule allows exactly what the machine allows on all 13,800 mixed-size tests we generated, apart from nine that exposed an unrelated disagreement about AMOs, and it provably changes nothing for programs without mixed-size overlap. rmem, the tool that implements the machine, changed its mixed-size semantics in 2021 and now allows one of the manual's three tests.
+"""
+abstract = """
+The RISC-V memory model, RVWMO, is defined by axioms in the ISA manual, and an appendix gives an operational model that is meant to allow exactly the same behaviours. The manual lists one known exception: a family of mixed-size litmus tests in which a wide load and a narrow load read the same bytes from the same write. The axioms allow these outcomes and the operational model forbids them. To close the gap the manual suggests a new rule of preserved program order, and it recommends that implementers enforce the rule already, for forward compatibility. We show that the suggested rule is not enough. A test in which the narrow load's value reaches the final store through store-to-load forwarding is allowed by RVWMO with the rule, also when the rule is iterated to a fixpoint, and forbidden by the operational model. A second test, with another mixed-size pair in the middle of the chain, defeats the rule even when its single step of preserved program order is replaced by a path of such steps. We propose a closure rule instead: a store must follow in the global memory order every memory operation from which it can be reached by a path of preserved-program-order steps and steps between overlapping loads. We prove that the closure rule changes nothing for programs in which overlapping accesses have the same footprint, we give an argument that the operational model enforces it, and on 13,800 generated mixed-size tests RVWMO with the closure rule allows exactly the final states that the operational model allows, apart from 9 tests that fail for an unrelated reason. That reason is a second finding: the operational model forbids a load-buffering outcome, with no mixed-size access in it, in which an AMO takes its data from a load, because a store may commit only after every older AMO has issued its read. A third is that rmem, the tool that implements the operational model, changed its mixed-size semantics in January 2021 and now allows the third test of the manual's known issue. For the experiments we wrote a byte-granular checker of the RVWMO axioms, the first we know of that handles mixed-size tests, and a reimplementation of the operational model that reproduces rmem's recorded results on 6,854 of 6,855 tests. The proofs have not been refereed.
+"""
+
+[[paper]]
 id = "random-output-lengths"
 title = "Random Output Lengths and the Stability of Greedy KV-Cache Admission"
 authors = ["Lorenzo Bradanini", "Lorenzo Tettamanti"]

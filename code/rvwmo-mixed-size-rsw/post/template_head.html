@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mixed-Size Loads and the Gap in the RISC-V Memory Model</title>
+<meta name="claude:search" content="A long-form technical article on the mixed-size RSW known issue of the RISC-V memory model RVWMO: why the rule suggested in the ISA manual does not close the gap between the axiomatic and operational models, a closure rule that does on 13,800 generated tests, an AMO discrepancy, and rmem's 2021 change.">
+<style>
+  :root { --red:#bb3b28; --gold:#b0822e; --teal:#23756e; --ink:#1a1a17; --paper:#f6f1e7; --slate:#4d5d7d; --plum:#7a4763; --grid:#d8cdb6; }
+  html { background: var(--paper); }
+  body { margin: 0 auto; max-width: 760px; padding: 48px 22px 96px; color: var(--ink); background: var(--paper);
+         font: 18px/1.62 Georgia, "Iowan Old Style", "Palatino Linotype", serif; }
+  header .kicker { font: 600 13px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--red); }
+  h1 { font: 700 40px/1.12 Georgia, serif; margin: 10px 0 14px; letter-spacing: -.01em; }
+  .dek { font-size: 21px; line-height: 1.45; color: #3a3a35; margin: 0 0 18px; }
+  .toc { font: 13.5px/1.9 system-ui, -apple-system, "Segoe UI", sans-serif; margin: -22px 0 30px; display: flex; flex-wrap: wrap; column-gap: 14px; }
+  .toc a { color: var(--slate); text-decoration: none; white-space: nowrap; }
+  .byline { font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: #55554f; border-top: 1px solid var(--grid); border-bottom: 1px solid var(--grid); padding: 10px 0; margin-bottom: 34px; }
+  h2 { font: 700 25px/1.25 Georgia, serif; margin: 46px 0 10px; }
+  p { margin: 0 0 18px; }
+  a { color: var(--teal); }
+  .eq { display: block; text-align: center; margin: 18px 0 22px; font-size: 19px; }
+  code, .mono { font: 15px/1.5 "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace; background: #ece5d6; padding: 1px 4px; border-radius: 3px; }
+  pre { background: #1f1f1c; color: #f3efe6; padding: 14px 16px; border-radius: 6px; overflow-x: auto; font: 14px/1.5 "JetBrains Mono", ui-monospace, Menlo, monospace; }
+  figure { margin: 30px 0 34px; }
+  figure img { width: 100%; height: auto; display: block; border: 1px solid var(--grid); background: var(--paper); }
+  figcaption { font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: #4a4a44; margin-top: 8px; }
+  .figtools { font: 12.5px/1 system-ui, sans-serif; margin-top: 6px; }
+  .figtools button, .figtools a { font: inherit; color: var(--teal); background: none; border: 1px solid var(--grid); border-radius: 4px; padding: 4px 8px; margin-right: 6px; cursor: pointer; text-decoration: none; }
+  .tablewrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { border-collapse: collapse; width: 100%; margin: 18px 0 8px; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  th, td { border-bottom: 1px solid var(--grid); padding: 6px 8px; text-align: right; vertical-align: top; }
+  th { font-weight: 600; border-bottom: 2px solid var(--ink); }
+  td:first-child, th:first-child { text-align: left; }
+  .tcap { font: 13.5px/1.5 system-ui, sans-serif; color: #4a4a44; margin-bottom: 26px; }
+  .unstable { color: var(--red); font-weight: 600; }
+  .stable { color: var(--teal); font-weight: 600; }
+  .note { font: 15px/1.55 system-ui, sans-serif; background: #efe8da; border-left: 3px solid var(--gold); padding: 12px 14px; margin: 24px 0; }
+  ol.refs { font: 14.5px/1.55 system-ui, sans-serif; padding-left: 22px; }
+  ol.refs li { margin-bottom: 6px; }
+  .dossier td:nth-child(2) { text-align: center; font-weight: 600; }
+  .dossier td:nth-child(3), .dossier td:nth-child(1) { text-align: left; }
+  @media (max-width: 600px) { body { font-size: 17px; padding: 28px 14px 64px; } h1 { font-size: 31px; } table { font-size: 12.5px; } }
+  @media print { .figtools { display: none; } figure, table, pre { break-inside: avoid; } body { background: white; } }
+</style>
+
+</head>
+<body>

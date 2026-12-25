@@ -19,8 +19,9 @@ SITE = "https://lorebrada.github.io/research/"
 MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
 
 INTRO = (
-    "Papers I've written with Lorenzo Tettamanti on the theory of serving LLMs. Each one takes a "
-    "question that a recent paper left open and answers it, with proofs and with code that checks "
+    "Papers I've written with Lorenzo Tettamanti on the theory of serving LLMs and on the RISC-V "
+    "memory model. Each one takes an open question, from a recent paper or a specification, and "
+    "answers it, with proofs and with code that checks "
     "the numbers. We wrote them outside any university and nobody has refereed them yet, so please "
     "read them as preprints. If you find a mistake, open an issue or write to me at "
     "lorenzolollobrada@gmail.com."

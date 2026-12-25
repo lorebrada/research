@@ -1,0 +1,19 @@
+RISCV NEW-2
+"Mixed-size RSW twice: the 4-byte load of y feeds a store to z by data; the 8-byte load of z takes bytes 0..3 from that store by forwarding and bytes 4..7 from memory; the 4-byte load of z+4 reads the same initial bytes and gives the address of the final store"
+{
+uint64_t x; uint64_t y; uint64_t z;
+0:s0=x; 0:s1=y;
+1:s0=x; 1:s1=y; 1:s2=z;
+}
+ P0               | P1               ;
+ li t1,1          | li t1,1          ;
+ lw a0,0(s0)      | ld a1,0(s1)      ;
+ fence rw,rw      | lw a2,4(s1)      ;
+ sw t1,0(s1)      | addi t2,a2,1     ;
+                  | sw t2,0(s2)      ;
+                  | ld a3,0(s2)      ;
+                  | lw a4,4(s2)      ;
+                  | xor a5,a4,a4     ;
+                  | add s0,s0,a5     ;
+                  | sw t1,0(s0)      ;
+exists (0:a0=1 /\ 1:a1=1 /\ 1:a2=0 /\ 1:a3=1 /\ 1:a4=0)
